@@ -1,0 +1,270 @@
+import React, { useState } from 'react';
+import {
+  Search, Lock, RefreshCw, User, Users, Puzzle, Wifi, Smartphone,
+  ChevronRight, Trash2, Moon, SlidersHorizontal, Keyboard,
+} from 'lucide-react';
+import { useLibrary } from '../context/LibraryContext';
+import { usePlayer } from '../context/PlayerContext';
+import { loadStore, saveStore } from '../utils/storage';
+import { formatTime } from '../utils/format';
+
+export function SettingsPage({ onTintChange }) {
+  const { likedSongs, playlists, resetAllData, showToast } = useLibrary();
+  const {
+    mediaSessionEnabled, setMediaSessionEnabled,
+    lyricsOffset, setLyricsOffset,
+    sleepRemaining, setSleepTimer,
+  } = usePlayer();
+
+  const [query, setQuery] = useState('');
+  const [quality, setQuality] = useState(() => loadStore('audio_quality', '320kbps'));
+  const [directStream, setDirectStream] = useState(() => loadStore('direct_stream', true));
+  const [showShortcuts, setShowShortcuts] = useState(false);
+
+  React.useEffect(() => {
+    onTintChange?.('rgba(40, 35, 28, 0.35)');
+  }, [onTintChange]);
+
+  const cycleQuality = () => {
+    const order = ['320kbps', '160kbps', '96kbps'];
+    const next = order[(order.indexOf(quality) + 1) % order.length];
+    setQuality(next);
+    saveStore('audio_quality', next);
+    showToast(`Audio quality set to ${next}`, 'success');
+  };
+
+  const cycleSleep = () => {
+    const next = sleepRemaining > 0 ? 0 : 30;
+    setSleepTimer(next);
+  };
+
+  const q = query.trim().toLowerCase();
+  const matches = (...terms) => !q || terms.some((t) => t.toLowerCase().includes(q));
+
+  return (
+    <div className="settings-page ambient-content">
+      <h1 className="settings-hero-title">Settings</h1>
+
+      <div className="settings-search">
+        <Search size={18} style={{ position: 'absolute', left: 15, top: '50%', transform: 'translateY(-50%)', color: '#8c867c' }} />
+        <input
+          placeholder="Search settings"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </div>
+
+      {matches('lock screen', 'player', 'notification', 'media session') && (
+        <div className="settings-card">
+          <div className="settings-row">
+            <div className="settings-row-left">
+              <Lock size={20} color="#f5f2eb" />
+              <div>
+                <div className="settings-row-title">Lock screen player</div>
+                <div className="settings-row-sub">
+                  {mediaSessionEnabled
+                    ? 'Media controls enabled on lock screen & Bluetooth'
+                    : 'Off — tap switch to enable OS media controls'}
+                </div>
+              </div>
+            </div>
+            <button
+              className={`toggle-switch ${mediaSessionEnabled ? 'on' : ''}`}
+              onClick={() => setMediaSessionEnabled(!mediaSessionEnabled)}
+              role="switch"
+              aria-checked={mediaSessionEnabled}
+              aria-label="Lock screen player"
+            >
+              <span className="toggle-knob" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {(matches('updates', 'version') || matches('account', 'library') || matches('listen together', 'share')) && (
+        <div className="settings-card">
+          {matches('updates', 'version') && (
+            <button className="settings-row" onClick={() => showToast('wavr Web v2.0 is up to date', 'success')}>
+              <div className="settings-row-left">
+                <RefreshCw size={20} />
+                <div>
+                  <div className="settings-row-title">Check for updates</div>
+                  <div className="settings-row-sub">Version 2.0.0 — Full Indian & Global Catalog</div>
+                </div>
+              </div>
+              <ChevronRight size={18} color="#706b62" />
+            </button>
+          )}
+
+          {matches('account', 'library', 'playlists', 'liked') && (
+            <div className="settings-row">
+              <div className="settings-row-left">
+                <User size={20} />
+                <div>
+                  <div className="settings-row-title">Library & Storage</div>
+                  <div className="settings-row-sub">
+                    {likedSongs.length} Liked Songs • {playlists.length} Playlists (saved locally)
+                  </div>
+                </div>
+              </div>
+              <ChevronRight size={18} color="#706b62" />
+            </div>
+          )}
+
+          {matches('listen together', 'share', 'link') && (
+            <button
+              className="settings-row"
+              onClick={() => {
+                navigator.clipboard?.writeText(window.location.href);
+                showToast('App link copied to share!', 'success');
+              }}
+            >
+              <div className="settings-row-left">
+                <Users size={20} />
+                <div>
+                  <div className="settings-row-title">Share wavr</div>
+                  <div className="settings-row-sub">Copy the web player link to listen with friends</div>
+                </div>
+              </div>
+              <ChevronRight size={18} color="#706b62" />
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className="settings-group-label">AUDIO QUALITY</div>
+      <div className="settings-card">
+        {matches('sources', 'jiosaavn', 'audius', 'api', 'lrclib') && (
+          <div className="settings-row">
+            <div className="settings-row-left">
+              <Puzzle size={20} />
+              <div>
+                <div className="settings-row-title">Sources</div>
+                <div className="settings-row-sub">JioSaavn (India 320kbps) → Audius (Global) → LRCLIB</div>
+              </div>
+            </div>
+            <ChevronRight size={18} color="#706b62" />
+          </div>
+        )}
+
+        {matches('direct stream', 'full', 'playback') && (
+          <div className="settings-row">
+            <div className="settings-row-left">
+              <Wifi size={20} />
+              <div>
+                <div className="settings-row-title">Direct Source Stream</div>
+                <div className="settings-row-sub">Auto-failover across 320kbps mirrors</div>
+              </div>
+            </div>
+            <button
+              className={`toggle-switch ${directStream ? 'on' : ''}`}
+              onClick={() => {
+                const next = !directStream;
+                setDirectStream(next);
+                saveStore('direct_stream', next);
+              }}
+              role="switch"
+              aria-checked={directStream}
+            >
+              <span className="toggle-knob" />
+            </button>
+          </div>
+        )}
+
+        {matches('quality', 'wifi', 'mobile', '320kbps', '160kbps', '96kbps', 'lossless') && (
+          <button className="settings-row" onClick={cycleQuality}>
+            <div className="settings-row-left">
+              <Smartphone size={20} />
+              <div>
+                <div className="settings-row-title">Streaming Quality</div>
+                <div className="settings-row-sub">Tap to cycle 320kbps / 160kbps / 96kbps</div>
+              </div>
+            </div>
+            <span style={{ color: '#e3d5b8', fontWeight: 700, fontSize: 13 }}>{quality}</span>
+          </button>
+        )}
+
+        {matches('sleep', 'timer') && (
+          <button className="settings-row" onClick={cycleSleep}>
+            <div className="settings-row-left">
+              <Moon size={20} />
+              <div>
+                <div className="settings-row-title">Sleep timer</div>
+                <div className="settings-row-sub">Auto-pause playback after a set duration</div>
+              </div>
+            </div>
+            <span style={{ color: '#e3d5b8', fontWeight: 700, fontSize: 13 }}>
+              {sleepRemaining > 0 ? formatTime(sleepRemaining) : 'Off'}
+            </span>
+          </button>
+        )}
+
+        {matches('lyrics', 'offset', 'sync') && (
+          <div className="settings-row">
+            <div className="settings-row-left">
+              <SlidersHorizontal size={20} />
+              <div style={{ flex: 1 }}>
+                <div className="settings-row-title">Lyrics offset</div>
+                <input
+                  type="range"
+                  min={-3}
+                  max={3}
+                  step={0.1}
+                  value={lyricsOffset}
+                  onChange={(e) => setLyricsOffset(parseFloat(e.target.value))}
+                  style={{ width: '100%', marginTop: 6, accentColor: '#e3d5b8' }}
+                />
+              </div>
+            </div>
+            <span style={{ color: '#e3d5b8', fontWeight: 700, fontSize: 13, minWidth: 44, textAlign: 'right' }}>
+              {lyricsOffset >= 0 ? '+' : ''}{lyricsOffset.toFixed(1)}s
+            </span>
+          </div>
+        )}
+      </div>
+
+      <div className="settings-group-label">CONTROLS & DATA</div>
+      <div className="settings-card">
+        <button className="settings-row" onClick={() => setShowShortcuts((v) => !v)}>
+          <div className="settings-row-left">
+            <Keyboard size={20} />
+            <div>
+              <div className="settings-row-title">Keyboard Shortcuts</div>
+              <div className="settings-row-sub">Space, ←/→, M, L, S, R, Q, F, /</div>
+            </div>
+          </div>
+          <ChevronRight size={18} color="#706b62" style={{ transform: showShortcuts ? 'rotate(90deg)' : undefined, transition: 'transform 0.15s' }} />
+        </button>
+
+        {showShortcuts && (
+          <div style={{ padding: '12px 18px 18px 18px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+            <div className="shortcut-grid">
+              <span>Play / Pause</span><span className="kbd">Space</span>
+              <span>Seek ±5s</span><span className="kbd">← / →</span>
+              <span>Prev / Next</span><span className="kbd">Shift + ← / →</span>
+              <span>Mute</span><span className="kbd">M</span>
+              <span>Like song</span><span className="kbd">L</span>
+              <span>Shuffle / Repeat</span><span className="kbd">S / R</span>
+              <span>Queue panel</span><span className="kbd">Q</span>
+              <span>Fullscreen</span><span className="kbd">F</span>
+              <span>Search</span><span className="kbd">/ or Ctrl+K</span>
+            </div>
+          </div>
+        )}
+
+        <button
+          className="settings-row"
+          onClick={() => resetAllData()}
+        >
+          <div className="settings-row-left">
+            <Trash2 size={20} color="#ff7a85" />
+            <div>
+              <div className="settings-row-title" style={{ color: '#ff7a85' }}>Reset Local Library</div>
+              <div className="settings-row-sub">Clear liked songs, playlists & recent history</div>
+            </div>
+          </div>
+        </button>
+      </div>
+    </div>
+  );
+}

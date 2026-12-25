@@ -1,0 +1,350 @@
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { LibraryProvider, useLibrary } from './context/LibraryContext';
+import { PlayerProvider, usePlayer } from './context/PlayerContext';
+import { loadStore, saveStore } from './utils/storage';
+import { Sidebar } from './components/Sidebar';
+import { TopBar } from './components/TopBar';
+import { PlayerBar } from './components/PlayerBar';
+import { RightPanel } from './components/RightPanel';
+import { ContextMenu } from './components/ContextMenu';
+import { PlaylistModal } from './components/PlaylistModal';
+import { FullscreenPlayer } from './components/FullscreenPlayer';
+import { SongInfoModal } from './components/SongInfoModal';
+import { HomePage } from './pages/HomePage';
+import { SearchPage } from './pages/SearchPage';
+import { CollectionPage } from './pages/CollectionPage';
+import { ArtistPage } from './pages/ArtistPage';
+import { LyricsPage } from './pages/LyricsPage';
+import { LibraryPage } from './pages/LibraryPage';
+import { SettingsPage } from './pages/SettingsPage';
+
+function SpotifyApp() {
+  const {
+    toasts, createPlaylist, updatePlaylist, deletePlaylist,
+    addTrackToPlaylist, toggleLike,
+  } = useLibrary();
+  const {
+    currentTrack, currentTime, duration, togglePlay, seek,
+    nextTrack, prevTrack, toggleMute, toggleShuffle, cycleRepeat,
+  } = usePlayer();
+
+  const [history, setHistory] = useState([{ view: 'home' }]);
+  const [histIdx, setHistIdx] = useState(0);
+  const route = history[histIdx] || { view: 'home' };
+
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [rightPanelMode, setRightPanelMode] = useState(() => loadStore('right_panel', null)); // null | now_playing | queue
+  const [searchQuery, setSearchQuery] = useState('');
+  const [tintColor, setTintColor] = useState('rgba(30, 50, 100, 0.72)');
+  const [scrolled, setScrolled] = useState(false);
+
+  const [menuState, setMenuState] = useState(null);
+  const [playlistModal, setPlaylistModal] = useState({ open: false, playlist: null, pendingTrack: null });
+  const [fullscreenOpen, setFullscreenOpen] = useState(false);
+  const [songInfoTrack, setSongInfoTrack] = useState(null);
+
+  const mainScrollRef = useRef(null);
+  const searchInputRef = useRef(null);
+
+  useEffect(() => saveStore('right_panel', rightPanelMode), [rightPanelMode]);
+
+  const navigate = useCallback((nextRoute) => {
+    setHistory((prev) => {
+      const current = prev[histIdx];
+      if (current && current.view === nextRoute.view && current.id === nextRoute.id && current.rawId === nextRoute.rawId) {
+        return prev;
+      }
+      const trimmed = prev.slice(0, histIdx + 1);
+      trimmed.push(nextRoute);
+      setHistIdx(trimmed.length - 1);
+      return trimmed;
+    });
+    setMenuState(null);
+    if (mainScrollRef.current) mainScrollRef.current.scrollTop = 0;
+  }, [histIdx]);
+
+  const goBack = useCallback(() => {
+    if (histIdx > 0) {
+      setHistIdx((i) => i - 1);
+      if (mainScrollRef.current) mainScrollRef.current.scrollTop = 0;
+    }
+  }, [histIdx]);
+
+  const goForward = useCallback(() => {
+    if (histIdx < history.length - 1) {
+      setHistIdx((i) => i + 1);
+      if (mainScrollRef.current) mainScrollRef.current.scrollTop = 0;
+    }
+  }, [histIdx, history.length]);
+
+  const handleSearchChange = useCallback((val) => {
+    setSearchQuery(val);
+    if (route.view !== 'search') {
+      navigate({ view: 'search' });
+    }
+  }, [navigate, route.view]);
+
+  const handleToggleRightPanel = useCallback((mode) => {
+    setRightPanelMode((prev) => (prev === mode ? null : mode));
+  }, []);
+
+  const handleToggleLyrics = useCallback(() => {
+    if (route.view === 'lyrics') goBack();
+    else navigate({ view: 'lyrics' });
+  }, [goBack, navigate, route.view]);
+
+  const handleOpenMenu = useCallback((e, track, playlistId = null) => {
+    const x = e.clientX || (e.currentTarget?.getBoundingClientRect()?.right ?? 120);
+    const y = e.clientY || (e.currentTarget?.getBoundingClientRect()?.bottom ?? 120);
+    setMenuState({ track, x, y, playlistId });
+  }, []);
+
+  const handleCreatePlaylistOpen = useCallback((pendingTrack = null) => {
+    setPlaylistModal({ open: true, playlist: null, pendingTrack });
+  }, []);
+
+  const handleEditPlaylistOpen = useCallback((playlist) => {
+    setPlaylistModal({ open: true, playlist, pendingTrack: null });
+  }, []);
+
+  const handleSavePlaylist = useCallback((data) => {
+    if (playlistModal.playlist) {
+      updatePlaylist(playlistModal.playlist.id, data);
+    } else {
+      const created = createPlaylist(data.name, data.description);
+      if (data.gradient) updatePlaylist(created.id, { gradient: data.gradient });
+      if (playlistModal.pendingTrack) {
+        addTrackToPlaylist(created.id, playlistModal.pendingTrack);
+      }
+      navigate({ view: 'custom_playlist', id: created.id });
+    }
+  }, [addTrackToPlaylist, createPlaylist, navigate, playlistModal.pendingTrack, playlistModal.playlist, updatePlaylist]);
+
+  const handleDeletePlaylist = useCallback((playlistId) => {
+    deletePlaylist(playlistId);
+    if (route.view === 'custom_playlist' && route.id === playlistId) {
+      navigate({ view: 'home' });
+    }
+  }, [deletePlaylist, navigate, route.id, route.view]);
+
+  // Global keyboard shortcuts
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const tag = (e.target?.tagName || '').toLowerCase();
+      const isInput = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable;
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        navigate({ view: 'search' });
+        return;
+      }
+
+      if (isInput) return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.key === 'ArrowRight' && e.shiftKey) {
+        e.preventDefault();
+        nextTrack(false);
+      } else if (e.key === 'ArrowLeft' && e.shiftKey) {
+        e.preventDefault();
+        prevTrack();
+      } else if (e.key === 'ArrowRight' && currentTrack) {
+        seek(Math.min(duration, currentTime + 5));
+      } else if (e.key === 'ArrowLeft' && currentTrack) {
+        seek(Math.max(0, currentTime - 5));
+      } else if (e.key.toLowerCase() === 'm') {
+        toggleMute();
+      } else if (e.key.toLowerCase() === 'l' && currentTrack) {
+        toggleLike(currentTrack);
+      } else if (e.key.toLowerCase() === 's') {
+        toggleShuffle();
+      } else if (e.key.toLowerCase() === 'r') {
+        cycleRepeat();
+      } else if (e.key.toLowerCase() === 'q') {
+        handleToggleRightPanel('queue');
+      } else if (e.key.toLowerCase() === 'f' && currentTrack) {
+        setFullscreenOpen((v) => !v);
+      } else if (e.key === '/') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        navigate({ view: 'search' });
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    currentTrack, currentTime, duration, togglePlay, nextTrack, prevTrack,
+    seek, toggleMute, toggleLike, toggleShuffle, cycleRepeat,
+    handleToggleRightPanel, navigate,
+  ]);
+
+  const handleMainScroll = (e) => {
+    setScrolled(e.currentTarget.scrollTop > 40);
+  };
+
+  return (
+    <div className={`app-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+      <Sidebar
+        route={route}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
+        onNavigate={navigate}
+        onCreatePlaylist={() => handleCreatePlaylistOpen(null)}
+      />
+
+      <main className="main-view">
+        <TopBar
+          route={route}
+          scrolled={scrolled}
+          canGoBack={histIdx > 0}
+          canGoForward={histIdx < history.length - 1}
+          onBack={goBack}
+          onForward={goForward}
+          searchQuery={searchQuery}
+          onSearchChange={handleSearchChange}
+          onSearchFocus={() => {
+            if (route.view !== 'search') navigate({ view: 'search' });
+          }}
+          searchInputRef={searchInputRef}
+          onOpenSettings={() => navigate({ view: 'settings' })}
+          tintColor={route.view === 'lyrics' ? tintColor : null}
+        />
+
+        <div className="main-scroll" ref={mainScrollRef} onScroll={handleMainScroll}>
+          <div
+            className="ambient-backdrop"
+            style={{
+              background: `linear-gradient(180deg, ${tintColor} 0%, rgba(18, 18, 18, 0) 100%)`,
+              height: route.view === 'lyrics' ? '100%' : '320px',
+            }}
+          />
+
+          {route.view === 'home' && (
+            <HomePage
+              onNavigate={navigate}
+              onTintChange={setTintColor}
+            />
+          )}
+
+          {route.view === 'search' && (
+            <SearchPage
+              query={searchQuery}
+              onQueryChange={setSearchQuery}
+              onNavigate={navigate}
+              onOpenMenu={handleOpenMenu}
+              onTintChange={setTintColor}
+            />
+          )}
+
+          {(route.view === 'liked' ||
+            route.view === 'recent' ||
+            route.view === 'custom_playlist' ||
+            route.view === 'api_playlist') && (
+            <CollectionPage
+              route={route}
+              onNavigate={navigate}
+              onOpenMenu={handleOpenMenu}
+              onEditPlaylist={handleEditPlaylistOpen}
+              onTintChange={setTintColor}
+            />
+          )}
+
+          {route.view === 'artist' && (
+            <ArtistPage
+              artistId={route.id}
+              onNavigate={navigate}
+              onOpenMenu={handleOpenMenu}
+              onTintChange={setTintColor}
+            />
+          )}
+
+          {route.view === 'lyrics' && (
+            <LyricsPage onTintChange={setTintColor} />
+          )}
+
+          {route.view === 'library' && (
+            <LibraryPage
+              onNavigate={navigate}
+              onCreatePlaylist={() => handleCreatePlaylistOpen(null)}
+            />
+          )}
+
+          {route.view === 'settings' && (
+            <SettingsPage onTintChange={setTintColor} />
+          )}
+        </div>
+      </main>
+
+      <RightPanel
+        mode={rightPanelMode}
+        onChangeMode={setRightPanelMode}
+        onClose={() => setRightPanelMode(null)}
+        onNavigateArtist={(id) => navigate({ view: 'artist', id })}
+        onOpenLyrics={() => navigate({ view: 'lyrics' })}
+      />
+
+      <PlayerBar
+        route={route}
+        rightPanelMode={rightPanelMode}
+        onToggleRightPanel={handleToggleRightPanel}
+        onToggleLyrics={handleToggleLyrics}
+        onOpenFullscreen={() => currentTrack && setFullscreenOpen(true)}
+        onNavigateArtist={(id) => navigate({ view: 'artist', id })}
+        onNavigateAlbum={(id) => navigate({ view: 'api_playlist', id, rawId: id.split(':')[1] })}
+        onNavigate={navigate}
+        onCreatePlaylist={() => handleCreatePlaylistOpen(null)}
+      />
+
+      <ContextMenu
+        state={menuState}
+        onClose={() => setMenuState(null)}
+        onNavigateArtist={(id) => navigate({ view: 'artist', id })}
+        onNavigateAlbum={(id) => navigate({ view: 'api_playlist', id, rawId: id.split(':')[1] })}
+        onCreatePlaylist={(track) => handleCreatePlaylistOpen(track)}
+        onShowSongInfo={(track) => setSongInfoTrack(track)}
+      />
+
+      <PlaylistModal
+        isOpen={playlistModal.open}
+        playlist={playlistModal.playlist}
+        onClose={() => setPlaylistModal({ open: false, playlist: null, pendingTrack: null })}
+        onSave={handleSavePlaylist}
+        onDelete={handleDeletePlaylist}
+      />
+
+      <FullscreenPlayer
+        isOpen={fullscreenOpen}
+        onClose={() => setFullscreenOpen(false)}
+        onOpenMenu={handleOpenMenu}
+      />
+
+      <SongInfoModal
+        track={songInfoTrack}
+        onClose={() => setSongInfoTrack(null)}
+      />
+
+      {toasts.length > 0 && (
+        <div className="toast-stack" role="status" aria-live="polite">
+          {toasts.map((t) => (
+            <div key={t.id} className={`toast ${t.type}`}>
+              {t.message}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <LibraryProvider>
+      <PlayerProvider>
+        <SpotifyApp />
+      </PlayerProvider>
+    </LibraryProvider>
+  );
+}
