@@ -29,25 +29,54 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
   const [lyricsData, setLyricsData] = useState({ loading: false, synced: [], plain: '', found: false });
   const [deviceOpen, setDeviceOpen] = useState(false);
   const [closing, setClosing] = useState(false);
-  const [dragY, setDragY] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [quality, setQuality] = useState(() => loadStore('audio_quality', '320kbps'));
-  const dragStartRef = useRef({ y: 0, t: 0, active: false });
+  const sheetRef = useRef(null);
+  const rafRef = useRef(0);
+  const dragYRef = useRef(0);
+  const dragStartRef = useRef({ y: 0, t: 0, active: false, moved: false });
   const activeLineRef = useRef(null);
+
+  const resetSheetStyle = (animate = false) => {
+    const el = sheetRef.current;
+    if (!el) return;
+    if (animate) {
+      el.style.transition = 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.32s cubic-bezier(0.22, 1, 0.36, 1)';
+      el.style.transform = 'translate3d(0, 0, 0) scale(1)';
+      el.style.borderRadius = '0px';
+      window.setTimeout(() => {
+        if (sheetRef.current && !dragStartRef.current.active && !closing && !isClosing) {
+          sheetRef.current.style.transition = '';
+          sheetRef.current.style.transform = '';
+          sheetRef.current.style.borderRadius = '';
+        }
+      }, 340);
+    } else {
+      el.style.transition = '';
+      el.style.transform = '';
+      el.style.borderRadius = '';
+    }
+  };
 
   useEffect(() => {
     if (isOpen) {
       setClosing(false);
-      setDragY(0);
+      dragYRef.current = 0;
       setDragging(false);
       setDeviceOpen(false);
+      resetSheetStyle(false);
     }
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
   }, [isOpen]);
 
   const animateClose = () => {
     if (closing || isClosing) return;
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
     setDeviceOpen(false);
     setDragging(false);
+    dragYRef.current = 0;
     onClose?.();
   };
 
@@ -58,31 +87,60 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
     // If inside scrollable lyrics/queue, only allow pull-down when already at top
     const scrollable = tgt.closest('.am-lyrics-scroll, .am-queue-scroll');
     if (scrollable && scrollable.scrollTop > 4) return;
-    dragStartRef.current = { y: e.touches[0].clientY, t: Date.now(), active: true };
+    dragStartRef.current = { y: e.touches[0].clientY, t: Date.now(), active: true, moved: false };
   };
 
   const handleTouchMove = (e) => {
     if (!dragStartRef.current.active) return;
     const dy = e.touches[0].clientY - dragStartRef.current.y;
     if (dy > 6) {
-      setDragging(true);
-      setDragY(Math.min(dy, window.innerHeight));
-    } else if (dragging) {
-      setDragY(0);
+      if (!dragStartRef.current.moved) {
+        dragStartRef.current.moved = true;
+        setDragging(true);
+      }
+      dragYRef.current = Math.min(dy, window.innerHeight);
+      if (rafRef.current) return;
+      rafRef.current = requestAnimationFrame(() => {
+        rafRef.current = 0;
+        const el = sheetRef.current;
+        if (!el) return;
+        const y = dragYRef.current;
+        const progress = Math.min(1, y / 360);
+        el.style.transition = 'none';
+        el.style.transform = `translate3d(0, ${y}px, 0) scale(${(1 - progress * 0.085).toFixed(3)})`;
+        el.style.borderRadius = `${Math.round(progress * 38)}px`;
+      });
+    } else if (dragStartRef.current.moved) {
+      dragYRef.current = 0;
+      const el = sheetRef.current;
+      if (el) {
+        el.style.transition = 'none';
+        el.style.transform = 'translate3d(0, 0, 0) scale(1)';
+        el.style.borderRadius = '0px';
+      }
     }
   };
 
   const handleTouchEnd = () => {
     if (!dragStartRef.current.active) return;
+    const wasMoved = dragStartRef.current.moved;
+    const startTime = dragStartRef.current.t;
     dragStartRef.current.active = false;
-    const dt = Math.max(1, Date.now() - dragStartRef.current.t);
-    const velocity = dragY / dt; // px/ms
-    if (dragY > 110 || velocity > 0.55) {
+    dragStartRef.current.moved = false;
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+    }
+    const y = dragYRef.current;
+    const dt = Math.max(1, Date.now() - startTime);
+    const velocity = y / dt; // px/ms
+    if (wasMoved && (y > 110 || velocity > 0.55)) {
       triggerHaptic();
       animateClose();
-    } else {
+    } else if (wasMoved) {
       setDragging(false);
-      setDragY(0);
+      dragYRef.current = 0;
+      resetSheetStyle(true);
     }
   };
 
@@ -150,25 +208,19 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
     }
   };
 
-  const dragProgress = Math.min(1, dragY / 360);
   const effectiveClosing = closing || isClosing;
   const sheetStyle = effectiveClosing
     ? {
         transform: 'translate3d(0, 100%, 0) scale(0.91)',
         borderRadius: '38px',
         opacity: 0.72,
-        transition: 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), border-radius 0.28s ease, opacity 0.28s ease',
-      }
-    : dragging || dragY > 0
-    ? {
-        transform: `translate3d(0, ${dragY}px, 0) scale(${(1 - dragProgress * 0.085).toFixed(3)})`,
-        borderRadius: `${Math.round(dragProgress * 38)}px`,
-        transition: dragging ? 'none' : 'transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.34s ease',
+        transition: 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), border-radius 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease',
       }
     : undefined;
 
   return (
     <div
+      ref={sheetRef}
       className={`am-player ${effectiveClosing ? 'closing' : ''} ${dragging ? 'dragging' : ''}`}
       style={sheetStyle}
       role="dialog"
@@ -222,7 +274,7 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
 
         {/* MODE 1: ARTWORK PLAYER (Screenshots 4 & 6) */}
         {mode === 'player' && (
-          <>
+          <div key="mode-player" className="am-mode-panel">
             <div className="am-art-stage">
               <div className="am-cover">
                 <Artwork src={currentTrack.artwork} alt={currentTrack.title} trackId={currentTrack.id} iconSize={72} />
@@ -249,12 +301,12 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
                 <ChevronRight size={16} style={{ flexShrink: 0, opacity: 0.7 }} />
               </button>
             )}
-          </>
+          </div>
         )}
 
         {/* MODE 2: IMMERSIVE SYNCED LYRICS (Screenshots 1 & 13) */}
         {mode === 'lyrics' && (
-          <div className="am-lyrics-scroll">
+          <div key="mode-lyrics" className="am-lyrics-scroll am-mode-panel">
             {lyricsData.loading ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'rgba(255,255,255,0.72)', paddingTop: 28, fontSize: 18, fontWeight: 700 }}>
                 <Loader2 size={20} className="spin" /> Finding synced lyrics…
@@ -289,7 +341,7 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
 
         {/* MODE 3: QUEUE + SMART AUTOPLAY (Screenshot 14!) */}
         {mode === 'queue' && (
-          <div className="am-queue-scroll">
+          <div key="mode-queue" className="am-queue-scroll am-mode-panel">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
               <h2 style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>Queue</h2>
               {queue.length > 0 && (

@@ -70,6 +70,7 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  touch-action: manipulation;
 }
 
 button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
@@ -237,8 +238,13 @@ input, textarea, select {
   height: 34px;
   border-radius: var(--radius-pill);
   color: var(--text-subdued);
-  transition: color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+  transition: color 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s cubic-bezier(0.22, 1, 0.36, 1), transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
   flex-shrink: 0;
+}
+
+.icon-btn:active {
+  transform: scale(0.88);
+  transition-duration: 0.08s;
 }
 
 .icon-btn:hover {
@@ -259,8 +265,13 @@ input, textarea, select {
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   color: var(--text-base);
-  transition: background 0.15s ease, transform 0.12s ease;
+  transition: background 0.18s cubic-bezier(0.22, 1, 0.36, 1), transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
   flex-shrink: 0;
+}
+
+.glass-circle-btn:active:not(:disabled) {
+  transform: scale(0.9);
+  transition-duration: 0.08s;
 }
 
 .glass-circle-btn:hover:not(:disabled) {
@@ -293,7 +304,12 @@ input, textarea, select {
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition: background 0.18s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s ease, border-color 0.18s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.chip:active {
+  transform: scale(0.93);
+  transition-duration: 0.08s;
 }
 
 .chip:hover {
@@ -1895,9 +1911,13 @@ input, textarea, select {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.16);
   position: relative;
-  transition: background 0.2s ease;
+  transition: background 0.24s cubic-bezier(0.22, 1, 0.36, 1), transform 0.12s ease;
   flex-shrink: 0;
   padding: 2px;
+}
+
+.toggle-switch:active {
+  transform: scale(0.94);
 }
 
 .toggle-switch.on {
@@ -1910,12 +1930,12 @@ input, textarea, select {
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 2px 6px rgba(0,0,0,0.35);
-  transition: transform 0.2s ease;
+  transition: transform 0.28s cubic-bezier(0.22, 1.18, 0.36, 1);
   margin-right: auto;
 }
 
 .toggle-switch.on .toggle-knob {
-  transform: translateX(20px);
+  transform: translate3d(20px, 0, 0);
 }
 
 /* wavr Frosted Glass Action Sheet (Exact match to reference Screenshots 1 & 4!) */
@@ -1943,12 +1963,12 @@ input, textarea, select {
   border-radius: 28px;
   padding: 10px 6px 14px 6px;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
-  animation: sheetSlideIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: sheetSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes sheetSlideIn {
-  from { opacity: 0; transform: translateX(20px) scale(0.97); }
-  to { opacity: 1; transform: translateX(0) scale(1); }
+  from { opacity: 0; transform: translate3d(22px, 0, 0) scale(0.95); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
 .wavr-sheet-handle {
@@ -1985,7 +2005,12 @@ input, textarea, select {
   font-size: 15px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.95);
-  transition: background 0.13s ease;
+  transition: background 0.14s cubic-bezier(0.22, 1, 0.36, 1), transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wavr-sheet-item:active {
+  background: rgba(255, 255, 255, 0.12);
+  transform: scale(0.98);
 }
 
 .wavr-sheet-item:hover {
@@ -2169,6 +2194,12 @@ input, textarea, select {
   display: flex;
   flex-direction: column;
   gap: 18px;
+  animation: modalPopIn 0.26s cubic-bezier(0.22, 1.12, 0.36, 1) both;
+}
+
+@keyframes modalPopIn {
+  from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.94); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
 .modal-header {
@@ -2216,11 +2247,16 @@ input, textarea, select {
   color: #12100d;
   font-size: 14px;
   font-weight: 800;
-  transition: transform 0.12s ease;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
 }
 
 .primary-btn:hover {
   transform: scale(1.03);
+}
+
+.primary-btn:active {
+  transform: scale(0.95);
+  transition-duration: 0.08s;
 }
 
 .primary-btn.green {
@@ -2301,8 +2337,8 @@ input, textarea, select {
 }
 
 @keyframes toastIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.94); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
 /* Empty State */
@@ -2384,7 +2420,7 @@ input, textarea, select {
     min-height: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 62px);
     background: linear-gradient(180deg, rgba(7, 7, 6, 0.86) 0%, rgba(7, 7, 6, 0.42) 72%, rgba(7, 7, 6, 0) 100%);
     will-change: transform, opacity;
-    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
   }
 
   .topbar.topbar-hidden {
@@ -2871,8 +2907,9 @@ input, textarea, select {
   inset: -60px;
   background-size: cover;
   background-position: center;
-  filter: blur(80px) saturate(1.2) brightness(0.48);
-  transform: scale(1.1);
+  filter: blur(64px) saturate(1.2) brightness(0.48);
+  transform: translate3d(0, 0, 0) scale(1.1);
+  will-change: transform;
   z-index: 0;
 }
 
@@ -2930,11 +2967,16 @@ input, textarea, select {
   background: rgba(255, 255, 255, 0.16);
   color: #fff;
   flex-shrink: 0;
-  transition: background 0.14s ease, transform 0.12s ease;
+  transition: background 0.16s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .am-circle-btn:hover {
   background: rgba(255, 255, 255, 0.25);
+}
+
+.am-circle-btn:active {
+  transform: scale(0.88);
+  transition-duration: 0.08s;
 }
 
 .am-art-stage {
@@ -3018,23 +3060,20 @@ input, textarea, select {
   font-weight: 800;
   line-height: 1.28;
   letter-spacing: -0.02em;
-  color: rgba(255, 255, 255, 0.34);
-  filter: blur(0.4px);
+  color: rgba(255, 255, 255, 0.36);
   text-align: left;
   justify-content: flex-start;
-  transition: color 0.2s ease, filter 0.2s ease, transform 0.2s ease;
+  transition: color 0.24s cubic-bezier(0.22, 1, 0.36, 1), transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .am-lyric-line.active {
   color: #fff;
-  filter: none;
-  transform: scale(1.015);
+  transform: scale(1.02) translate3d(0, 0, 0);
   transform-origin: left center;
 }
 
 .am-lyric-line.past {
-  color: rgba(255, 255, 255, 0.56);
-  filter: none;
+  color: rgba(255, 255, 255, 0.58);
 }
 
 .am-queue-scroll {
@@ -3063,7 +3102,12 @@ input, textarea, select {
   padding: 6px 4px;
   border-radius: 10px;
   cursor: pointer;
-  transition: background 0.13s ease;
+  transition: background 0.14s cubic-bezier(0.22, 1, 0.36, 1), transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.am-queue-row:active {
+  background: rgba(255, 255, 255, 0.12);
+  transform: scale(0.98);
 }
 
 .am-queue-row:hover {
@@ -3097,11 +3141,12 @@ input, textarea, select {
 
 .am-transport button {
   color: #fff;
-  transition: transform 0.12s ease;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
 }
 
 .am-transport button:active {
-  transform: scale(0.9);
+  transform: scale(0.84);
+  transition-duration: 0.08s;
 }
 
 .am-bottom-dock {
@@ -3116,7 +3161,12 @@ input, textarea, select {
   height: 38px;
   border-radius: 12px;
   color: rgba(255, 255, 255, 0.65);
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.am-dock-btn:active {
+  transform: scale(0.88);
+  transition-duration: 0.08s;
 }
 
 .am-dock-btn.active {
@@ -3124,12 +3174,31 @@ input, textarea, select {
   color: #161513;
 }
 
+/* Smooth mode switching inside FullscreenPlayer (Artwork <-> Lyrics <-> Queue) */
+@keyframes amModeFade {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.am-mode-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  animation: amModeFade 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* ========== EXACT LIQUID-GLASS MIRROR DOCK + ELASTIC BOUNCE POLISH ========== */
 
 .main-scroll {
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
-  scroll-behavior: smooth;
 }
 
 .bounce-stage {
@@ -3138,17 +3207,16 @@ input, textarea, select {
   min-height: 100%;
 }
 
-/* Smooth GPU micro-polish on interactive cards */
+/* Smooth GPU micro-polish on interactive cards (no permanent will-change bloat!) */
 .wavr-hero-card,
 .wavr-ring-card,
 .wavr-bleed-card,
 .wavr-featured-card,
 .wavr-mood-card,
 .media-card {
-  will-change: transform;
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-              background 0.22s ease,
-              border-color 0.22s ease;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+              background 0.2s ease,
+              border-color 0.2s ease;
 }
 
 .wavr-hero-card:active,
@@ -3157,7 +3225,9 @@ input, textarea, select {
 .wavr-featured-card:active,
 .wavr-mood-card:active,
 .media-card:active {
-  transform: scale(0.975);
+  transform: scale(0.968);
+  transition-duration: 0.09s;
+}
 }
 
 /* Subtle bottom vignette mask so content softly melts behind the liquid-glass dock */
@@ -3633,19 +3703,23 @@ input, textarea, select {
                 margin 0.34s ease;
   }
 
-  /* Spring morph transition for the floating Mini-Player Pill */
+  /* Smooth morph transition for the floating Mini-Player Pill (no layout will-change churn) */
   .mobile-mini-player {
     z-index: 62 !important;
-    will-change: left, right, bottom, height, padding, transform;
     transition:
-      left 0.44s cubic-bezier(0.22, 1.04, 0.36, 1),
-      right 0.44s cubic-bezier(0.22, 1.04, 0.36, 1),
-      bottom 0.44s cubic-bezier(0.22, 1.04, 0.36, 1),
-      height 0.42s cubic-bezier(0.22, 1.04, 0.36, 1),
-      padding 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-      background 0.35s ease,
-      box-shadow 0.35s ease,
-      transform 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
+      left 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+      right 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+      bottom 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+      height 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+      padding 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+      background 0.28s ease,
+      box-shadow 0.28s ease,
+      transform 0.18s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+
+  .mobile-mini-player:active {
+    transform: scale(0.985) !important;
+    transition-duration: 0.08s !important;
   }
 
   /* COMPACT MORPH STATE: Mini-Player glides RIGHT between Home & Search orbs! */
@@ -3658,14 +3732,11 @@ input, textarea, select {
     gap: 9px !important;
     background: linear-gradient(
       180deg,
-      rgba(56, 52, 46, 0.42) 0%,
-      rgba(20, 18, 16, 0.58) 60%,
-      rgba(12, 11, 10, 0.68) 100%
+      rgba(48, 46, 44, 0.42) 0%,
+      rgba(20, 19, 18, 0.56) 60%,
+      rgba(12, 12, 12, 0.66) 100%
     ) !important;
-    box-shadow:
-      inset 0 1px 1px rgba(255, 255, 255, 0.5),
-      inset 0 -1px 1px rgba(255, 255, 255, 0.16),
-      0 14px 36px rgba(0, 0, 0, 0.72) !important;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.62) !important;
   }
 
   .mobile-mini-player.compact .mini-art-box {
@@ -3994,8 +4065,8 @@ input, textarea, select {
     will-change: transform;
     transform: translate3d(calc(var(--slide-idx, 0) * 100%), 0, 0);
     transition:
-      transform 0.36s cubic-bezier(0.22, 1.15, 0.36, 1),
-      opacity 0.22s ease,
+      transform 0.32s cubic-bezier(0.22, 1.08, 0.36, 1),
+      opacity 0.2s ease,
       background 0.2s ease,
       box-shadow 0.2s ease;
     background: linear-gradient(
@@ -4038,9 +4109,9 @@ input, textarea, select {
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
     transition:
-      color 0.2s ease,
-      transform 0.26s cubic-bezier(0.22, 1.2, 0.36, 1),
-      opacity 0.22s ease;
+      color 0.18s ease,
+      transform 0.24s cubic-bezier(0.22, 1.08, 0.36, 1),
+      opacity 0.2s ease;
   }
 
   .slide-tab-btn.active {
@@ -4049,7 +4120,8 @@ input, textarea, select {
   }
 
   .slide-tab-btn:active {
-    transform: scale(0.92);
+    transform: scale(0.88);
+    transition-duration: 0.08s;
   }
 
   /* Match exact screenshot Mini-Player Pill directly above the 4-icon toolbar */
@@ -4134,5 +4206,13 @@ input, textarea, select {
     right: 80px !important;
     bottom: calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 17px) !important;
     height: 58px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
