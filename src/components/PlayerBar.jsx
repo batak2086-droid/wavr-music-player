@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1,
   Volume2, Volume1, VolumeX, Heart, Mic2, ListMusic, Maximize2,
-  PanelRight, Loader2, Home, Search, Layers, Compass, FastForward,
+  PanelRight, Loader2, Home, Search,
 } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
@@ -52,15 +52,10 @@ export function PlayerBar({
     route.view === 'liked' ||
     route.view === 'downloads' ||
     route.view === 'custom_playlist' ||
+    route.view === 'api_playlist' ||
     route.view === 'recent';
-  const activeTabIdx =
-    route.view === 'browse'
-      ? 1
-      : isLibraryView
-      ? 2
-      : route.view === 'search'
-      ? 3
-      : 0;
+  const isSearchView = route.view === 'search';
+  const pillActiveIdx = isLibraryView ? 1 : 0;
 
   return (
     <>
@@ -306,7 +301,7 @@ export function PlayerBar({
             }}
             aria-label="Next track"
           >
-            <FastForward size={22} fill="#fff" color="#fff" />
+            <SkipForward size={21} fill="#fff" color="#fff" />
           </button>
           <div className="mobile-mini-progress">
             <div className="mobile-mini-progress-fill" style={{ width: `${pct}%` }} />
@@ -314,44 +309,49 @@ export function PlayerBar({
         </div>
       )}
 
-      {/* Exact Video 4-Tab Single Liquid-Glass Capsule Toolbar (splits smoothly on scroll!) */}
+      {/* Exact Screenshot Bottom Navigation: [Home | Your Library] glass pill + separate Search circle */}
       <nav
-        className={`mobile-bottom-nav glass-pill-nav ${dockCompact ? 'compact' : ''}`}
-        style={{ '--active-idx': activeTabIdx }}
+        className={`mobile-bottom-nav exact-duo-nav ${dockCompact ? 'compact' : ''}`}
         aria-label="Mobile navigation"
       >
-        <div className="nav-sliding-pill" aria-hidden="true" />
-
-        <button
-          className={`nav-tab-btn tab-edge tab-home ${activeTabIdx === 0 ? 'active' : ''}`}
-          onClick={() => { triggerHaptic(); onExpandDock?.(); onNavigate({ view: 'home' }); }}
-          aria-label="Home"
+        <div
+          className={`duo-pill-bar ${isSearchView ? 'dimmed' : ''}`}
+          style={{ '--duo-idx': pillActiveIdx }}
         >
-          <Home size={22} fill={activeTabIdx === 0 ? 'currentColor' : 'none'} strokeWidth={2.1} />
-        </button>
+          <div className="duo-sliding-pill" aria-hidden="true" />
+
+          <button
+            type="button"
+            className={`duo-tab-btn duo-home ${!isLibraryView && !isSearchView ? 'active' : ''}`}
+            onClick={() => { triggerHaptic(); onExpandDock?.(); onNavigate({ view: 'home' }); }}
+            aria-label="Home"
+          >
+            <Home size={22} fill={!isLibraryView && !isSearchView ? '#ffffff' : 'none'} strokeWidth={2.2} />
+            <span className="duo-tab-label">Home</span>
+          </button>
+
+          <button
+            type="button"
+            className={`duo-tab-btn duo-library ${isLibraryView ? 'active' : ''}`}
+            onClick={() => { triggerHaptic(); onExpandDock?.(); onNavigate({ view: 'library' }); }}
+            aria-label="Your Library"
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="7" y="3" width="14" height="14" rx="2.5" fill={!isLibraryView ? 'none' : 'currentColor'} fillOpacity={isLibraryView ? '0.92' : '0'} />
+              <path d="M15 7v5.2a1.7 1.7 0 1 1-1.2-1.6V7.8l3.2-.8v1.9" stroke={isLibraryView ? '#121316' : 'currentColor'} strokeWidth="1.7" />
+              <path d="M3 8v10a3 3 0 0 0 3 3h10" />
+            </svg>
+            <span className="duo-tab-label">Your Library</span>
+          </button>
+        </div>
 
         <button
-          className={`nav-tab-btn tab-mid ${activeTabIdx === 1 ? 'active' : ''}`}
-          onClick={() => { triggerHaptic(); onExpandDock?.(); onNavigate({ view: 'browse' }); }}
-          aria-label="Explore"
-        >
-          <Compass size={22} strokeWidth={2} />
-        </button>
-
-        <button
-          className={`nav-tab-btn tab-mid ${activeTabIdx === 2 ? 'active' : ''}`}
-          onClick={() => { triggerHaptic(); onExpandDock?.(); onNavigate({ view: 'library' }); }}
-          aria-label="Library"
-        >
-          <Layers size={21} strokeWidth={2} />
-        </button>
-
-        <button
-          className={`nav-tab-btn tab-edge tab-search ${activeTabIdx === 3 ? 'active' : ''}`}
+          type="button"
+          className={`duo-search-orb ${isSearchView ? 'active' : ''}`}
           onClick={() => { triggerHaptic(); onExpandDock?.(); onNavigate({ view: 'search' }); }}
           aria-label="Search"
         >
-          <Search size={22} strokeWidth={2.2} />
+          <Search size={24} strokeWidth={2.4} />
         </button>
       </nav>
     </>
