@@ -76,16 +76,16 @@ export function AuthModal() {
                 </div>
               )}
               <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontSize: 16, fontWeight: 800, color: '#f5f2eb', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <div style={{ fontSize: 16, fontWeight: 800, color: '#f5f2f2', display: 'flex', alignItems: 'center', gap: 6 }}>
                   <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {user.displayName || 'wavr Listener'}
                   </span>
-                  <CheckCircle2 size={15} color="#e3d5b8" />
+                  <CheckCircle2 size={15} color="#e52e3d" />
                 </div>
                 <div style={{ fontSize: 12.5, color: 'var(--text-subdued)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {user.email || 'Connected via Google'}
                 </div>
-                <div style={{ fontSize: 11, color: '#e3d5b8', marginTop: 4, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                <div style={{ fontSize: 11, color: '#e52e3d', marginTop: 4, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                   Google Account
                 </div>
               </div>
@@ -139,7 +139,7 @@ export function AuthModal() {
             )}
 
             <div className="auth-footnote">
-              <ShieldCheck size={14} color="#e3d5b8" />
+              <ShieldCheck size={14} color="#e52e3d" />
               <span>100% Free &amp; Secure Google OAuth via Firebase Authentication.</span>
             </div>
           </div>
@@ -155,7 +155,7 @@ export function AuthModal() {
           color: 'rgba(245, 242, 235, 0.78)',
         }}
       >
-        Made by <strong style={{ color: '#e3d5b8', fontWeight: 800 }}>Harsh Tiwari</strong>
+        Made by <strong style={{ color: '#e52e3d', fontWeight: 800 }}>Harsh Tiwari</strong>
       </div>
     </div>
   );

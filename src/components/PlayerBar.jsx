@@ -170,11 +170,11 @@ export function PlayerBar({
                 aria-label={liked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}
                 style={{ marginLeft: 4 }}
               >
-                <Heart size={16} fill={liked ? '#e3d5b8' : 'none'} />
+                <Heart size={16} fill={liked ? '#e52e3d' : 'none'} />
               </button>
             </>
           ) : (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, color: '#706b62', fontSize: 13 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, color: '#73696b', fontSize: 13 }}>
               <div className="player-art-btn" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <ListMusic size={20} opacity={0.4} />
               </div>
@@ -214,9 +214,9 @@ export function PlayerBar({
               {isLoading ? (
                 <Loader2 size={18} className="spin" />
               ) : isPlaying ? (
-                <Pause size={18} fill="#12100d" />
+                <Pause size={18} fill="#ffffff" />
               ) : (
-                <Play size={18} fill="#12100d" style={{ marginLeft: 2 }} />
+                <Play size={18} fill="#ffffff" style={{ marginLeft: 2 }} />
               )}
             </button>
 

@@ -26,7 +26,7 @@ export function LibraryPage({ onNavigate, onCreatePlaylist }) {
         </button>
 
         <button className="library-item" onClick={() => onNavigate({ view: 'downloads' })}>
-          <div className="library-thumb downloads"><Download size={20} color="#e3d5b8" /></div>
+          <div className="library-thumb downloads"><Download size={20} color="#e52e3d" /></div>
           <div className="library-item-text">
             <div className="library-item-title">Downloads</div>
             <div className="library-item-sub">

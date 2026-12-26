@@ -100,12 +100,12 @@ export function NativeAuthScreen() {
     <div
       style={{
         minHeight: '100dvh',
-        background: 'radial-gradient(circle at top, rgba(227,213,184,0.14) 0%, #070706 55%)',
+        background: 'radial-gradient(circle at top, rgba(229, 46, 61,0.14) 0%, #050506 55%)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         padding: 20,
-        color: '#f5f2eb',
+        color: '#f5f2f2',
       }}
     >
       <div className="modal-card auth-modal-card" style={{ textAlign: 'center', gap: 18 }}>
@@ -121,7 +121,7 @@ export function NativeAuthScreen() {
         {status === 'done' ? (
           <div className="auth-stack">
             <div style={{ display: 'flex', justifyContent: 'center' }}>
-              <CheckCircle2 size={44} color="#e3d5b8" />
+              <CheckCircle2 size={44} color="#e52e3d" />
             </div>
             <div style={{ fontSize: 16, fontWeight: 800 }}>Signed in as {userName}</div>
             <div style={{ fontSize: 12.5, color: 'var(--text-subdued)' }}>

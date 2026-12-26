@@ -53,7 +53,7 @@ export function TopBar({
           ) : user?.photoURL ? (
             <img src={user.photoURL} alt="Account" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           ) : user ? (
-            <span style={{ fontSize: 15, fontWeight: 800, color: '#e3d5b8' }}>{initial}</span>
+            <span style={{ fontSize: 15, fontWeight: 800, color: '#e52e3d' }}>{initial}</span>
           ) : (
             <User size={19} />
           )}
@@ -106,7 +106,7 @@ export function TopBar({
           title="Settings & Preferences"
           aria-label="Settings"
         >
-          <Bell size={18} fill={isSettings ? '#e3d5b8' : 'none'} color={isSettings ? '#e3d5b8' : '#f5f2eb'} />
+          <Bell size={18} fill={isSettings ? '#e52e3d' : 'none'} color={isSettings ? '#e52e3d' : '#f5f2f2'} />
         </button>
       </div>
     </header>

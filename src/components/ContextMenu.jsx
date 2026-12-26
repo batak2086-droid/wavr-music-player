@@ -90,7 +90,7 @@ export function ContextMenu({
         {subView === 'playlist' ? (
           <>
             <button className="wavr-sheet-item" onClick={() => setSubView(null)}>
-              <span style={{ color: '#e3d5b8', fontSize: 13 }}>← Back</span>
+              <span style={{ color: '#e52e3d', fontSize: 13 }}>← Back</span>
               <span style={{ marginLeft: 'auto', fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>Add to playlist</span>
             </button>
             <div className="wavr-sheet-sep" />
@@ -117,7 +117,7 @@ export function ContextMenu({
                   <span style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {pl.name}
                   </span>
-                  {exists && <Check size={16} color="#e3d5b8" />}
+                  {exists && <Check size={16} color="#e52e3d" />}
                 </button>
               );
             })}
@@ -125,7 +125,7 @@ export function ContextMenu({
         ) : subView === 'sleep' ? (
           <>
             <button className="wavr-sheet-item" onClick={() => setSubView(null)}>
-              <span style={{ color: '#e3d5b8', fontSize: 13 }}>← Back</span>
+              <span style={{ color: '#e52e3d', fontSize: 13 }}>← Back</span>
               <span style={{ marginLeft: 'auto', fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>Sleep timer</span>
             </button>
             <div className="wavr-sheet-sep" />
@@ -146,7 +146,7 @@ export function ContextMenu({
         ) : subView === 'quality' ? (
           <>
             <button className="wavr-sheet-item" onClick={() => setSubView(null)}>
-              <span style={{ color: '#e3d5b8', fontSize: 13 }}>← Back</span>
+              <span style={{ color: '#e52e3d', fontSize: 13 }}>← Back</span>
               <span style={{ marginLeft: 'auto', fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>Audio quality</span>
             </button>
             <div className="wavr-sheet-sep" />
@@ -158,17 +158,17 @@ export function ContextMenu({
               <button key={opt.id} className="wavr-sheet-item" onClick={() => handleSelectQuality(opt.id)}>
                 <Sparkles size={18} />
                 <span style={{ flex: 1 }}>{opt.label}</span>
-                {quality === opt.id && <Check size={16} color="#e3d5b8" />}
+                {quality === opt.id && <Check size={16} color="#e52e3d" />}
               </button>
             ))}
           </>
         ) : subView === 'lyrics_offset' ? (
           <div style={{ padding: '6px 14px 10px 14px' }}>
             <button className="wavr-sheet-item" style={{ paddingLeft: 2 }} onClick={() => setSubView(null)}>
-              <span style={{ color: '#e3d5b8', fontSize: 13 }}>← Back</span>
+              <span style={{ color: '#e52e3d', fontSize: 13 }}>← Back</span>
               <span style={{ marginLeft: 'auto', fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>Lyrics offset</span>
             </button>
-            <div style={{ textAlign: 'center', fontSize: 22, fontWeight: 800, color: '#e3d5b8', margin: '10px 0' }}>
+            <div style={{ textAlign: 'center', fontSize: 22, fontWeight: 800, color: '#e52e3d', margin: '10px 0' }}>
               {lyricsOffset >= 0 ? '+' : ''}{lyricsOffset.toFixed(1)}s
             </div>
             <input
@@ -178,7 +178,7 @@ export function ContextMenu({
               step={0.1}
               value={lyricsOffset}
               onChange={(e) => setLyricsOffset(parseFloat(e.target.value))}
-              style={{ width: '100%', accentColor: '#e3d5b8' }}
+              style={{ width: '100%', accentColor: '#e52e3d' }}
             />
             <button
               className="outline-pill-btn"
@@ -204,7 +204,7 @@ export function ContextMenu({
             </button>
 
             <button className="wavr-sheet-item" onClick={() => { toggleLike(track); onClose(); }}>
-              <Heart size={20} fill={liked ? '#e3d5b8' : 'none'} color={liked ? '#e3d5b8' : '#fff'} />
+              <Heart size={20} fill={liked ? '#e52e3d' : 'none'} color={liked ? '#e52e3d' : '#fff'} />
               <span>{liked ? 'Remove from Liked' : 'Save to Liked Songs'}</span>
             </button>
 
@@ -231,7 +231,7 @@ export function ContextMenu({
             </button>
 
             <button className="wavr-sheet-item" onClick={handleDownload}>
-              <Download size={20} color={isDownloaded(track.id) ? '#e3d5b8' : '#fff'} />
+              <Download size={20} color={isDownloaded(track.id) ? '#e52e3d' : '#fff'} />
               <div>
                 <div>
                   {isDownloaded(track.id)

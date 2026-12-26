@@ -224,7 +224,7 @@ export function SearchPage({
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
                   <h2 className="section-title" style={{ margin: 0 }}>Recent searches</h2>
                   <button
-                    style={{ color: '#e3d5b8', fontSize: 13, fontWeight: 700 }}
+                    style={{ color: '#e52e3d', fontSize: 13, fontWeight: 700 }}
                     onClick={() => recentSearches.forEach((t) => removeRecentSearch(t))}
                   >
                     Clear
@@ -239,7 +239,7 @@ export function SearchPage({
                       onClick={() => onQueryChange(term)}
                     >
                       <div className="wavr-stack-thumb" style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <Search size={18} color="#a6a095" />
+                        <Search size={18} color="#a69ea0" />
                       </div>
                       <div className="wavr-stack-meta">
                         <div className="wavr-stack-title">{term}</div>

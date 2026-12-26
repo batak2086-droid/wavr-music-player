@@ -97,7 +97,7 @@ export function BrowsePage({ onNavigate, onOpenMenu, onTintChange }) {
         </div>
 
         {loading ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#a6a095', padding: '24px 0' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#a69ea0', padding: '24px 0' }}>
             <Loader2 size={20} className="spin" /> Loading {selected.title}…
           </div>
         ) : (

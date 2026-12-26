@@ -22,25 +22,25 @@ export function SongInfoModal({ track, onClose }) {
           </div>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 17, fontWeight: 800 }}>{track.title}</div>
-            <div style={{ fontSize: 13, color: '#a6a095', marginTop: 2 }}>{track.artist}</div>
-            <div style={{ fontSize: 12, color: '#e3d5b8', marginTop: 4 }}>{track.album}</div>
+            <div style={{ fontSize: 13, color: '#a69ea0', marginTop: 2 }}>{track.artist}</div>
+            <div style={{ fontSize: 12, color: '#e52e3d', marginTop: 4 }}>{track.album}</div>
           </div>
         </div>
 
         <div className="shortcut-grid" style={{ background: 'rgba(255,255,255,0.04)', padding: 14, borderRadius: 14 }}>
-          <span style={{ color: '#a6a095' }}>Duration</span><strong>{formatTime(track.duration)}</strong>
-          <span style={{ color: '#a6a095' }}>Language / Genre</span><strong>{track.genre || 'Music'}</strong>
-          <span style={{ color: '#a6a095' }}>Source</span><strong>{track.source === 'saavn' ? 'JioSaavn (Full)' : 'Audius (Full)'}</strong>
-          <span style={{ color: '#a6a095' }}>Plays</span><strong>{formatCount(track.playCount || 0)}</strong>
+          <span style={{ color: '#a69ea0' }}>Duration</span><strong>{formatTime(track.duration)}</strong>
+          <span style={{ color: '#a69ea0' }}>Language / Genre</span><strong>{track.genre || 'Music'}</strong>
+          <span style={{ color: '#a69ea0' }}>Source</span><strong>{track.source === 'saavn' ? 'JioSaavn (Full)' : 'Audius (Full)'}</strong>
+          <span style={{ color: '#a69ea0' }}>Plays</span><strong>{formatCount(track.playCount || 0)}</strong>
           {track.releaseDate && (
             <>
-              <span style={{ color: '#a6a095' }}>Released</span>
+              <span style={{ color: '#a69ea0' }}>Released</span>
               <strong>{new Date(track.releaseDate).getFullYear()}</strong>
             </>
           )}
           {track.bpm && (
             <>
-              <span style={{ color: '#a6a095' }}>BPM</span>
+              <span style={{ color: '#a69ea0' }}>BPM</span>
               <strong>{Math.round(track.bpm)}</strong>
             </>
           )}
