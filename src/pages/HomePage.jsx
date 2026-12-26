@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Play, Pause } from 'lucide-react';
+import { Play, Pause, Download } from 'lucide-react';
 import { getHomeFeed } from '../api/musicApi';
 import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
@@ -160,8 +160,8 @@ export function HomePage({ onNavigate, onTintChange }) {
 
   return (
     <div className="page-pad ambient-content">
-      {/* Centered REPLAY'26 Pill (Exact match to wavr screenshot!) */}
-      <div className="wavr-replay-wrap">
+      {/* Centered REPLAY'26 + Download Android App Pills */}
+      <div className="wavr-replay-wrap" style={{ gap: 10, flexWrap: 'wrap' }}>
         <button
           className="wavr-replay-pill"
           onClick={() => {
@@ -173,6 +173,16 @@ export function HomePage({ onNavigate, onTintChange }) {
           <span>REPLAY&apos;26</span>
           <Play size={10} fill="currentColor" />
         </button>
+
+        <a
+          href="/wavr.apk"
+          download="wavr.apk"
+          className="wavr-download-pill"
+          title="Download wavr Android App (v2.0.0 • 105 KB)"
+        >
+          <Download size={13} />
+          <span>Get Android App</span>
+        </a>
       </div>
 
       {/* INDIA'S BIGGEST HITS — Wide Blurred-Glass Hero Cards */}

@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import {
-  Home, Search, Library, Plus, Heart, Clock, ChevronRight, ChevronLeft, X,
+  Home, Search, Library, Plus, Heart, Clock, ChevronRight, ChevronLeft, X, Download,
 } from 'lucide-react';
 import { useLibrary } from '../context/LibraryContext';
 import { usePlayer } from '../context/PlayerContext';
@@ -260,8 +260,16 @@ export function Sidebar({
         </div>
 
         {!collapsed && (
-          <div style={{ padding: '6px 12px 10px 12px', borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: 11, color: '#706b62', fontWeight: 600 }}>wavr • Full Indian & Global</span>
+          <div style={{ padding: '8px 12px 10px 12px', borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+            <a
+              href="/wavr.apk"
+              download="wavr.apk"
+              className="wavr-download-pill"
+              style={{ padding: '5px 11px', fontSize: 11, textDecoration: 'none' }}
+            >
+              <Download size={12} />
+              <span>Android App</span>
+            </a>
             <button
               className="icon-btn"
               style={{ width: 24, height: 24 }}

@@ -586,6 +586,35 @@ input, textarea, select {
   transform: scale(1.03);
 }
 
+.wavr-download-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 15px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: #14110c;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  transition: transform 0.14s ease, background 0.15s ease;
+}
+
+.wavr-download-pill:hover {
+  background: var(--accent-bright);
+  transform: scale(1.04);
+}
+
+@media (max-width: 820px) {
+  .desktop-get-app {
+    display: none;
+  }
+}
+
 .home-chips {
   display: flex;
   gap: 8px;
