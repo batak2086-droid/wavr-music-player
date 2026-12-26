@@ -2,13 +2,15 @@ import React, { useEffect, useState, useRef, useMemo } from 'react';
 import {
   Play, Pause, SkipBack, SkipForward, MoreHorizontal, ChevronRight,
   MessageSquareQuote, Infinity as InfinityIcon, ListMusic, Volume1, Volume2,
-  Share, Loader2, Trash2, Equal,
+  Share, Loader2, Trash2, Equal, Smartphone, Check, Sparkles,
 } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
 import { fetchSyncedLyrics } from '../api/musicApi';
 import { formatTime } from '../utils/format';
 import { Artwork } from './Artwork';
+import { loadStore, saveStore } from '../utils/storage';
+import { triggerHaptic } from '../utils/platform';
 
 export function FullscreenPlayer({ isOpen, mode = 'player', onModeChange, onClose, onOpenMenu }) {
   const {
@@ -25,7 +27,78 @@ export function FullscreenPlayer({ isOpen, mode = 'player', onModeChange, onClos
     onModeChange?.(value);
   };
   const [lyricsData, setLyricsData] = useState({ loading: false, synced: [], plain: '', found: false });
+  const [deviceOpen, setDeviceOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [dragY, setDragY] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const [quality, setQuality] = useState(() => loadStore('audio_quality', '320kbps'));
+  const dragStartRef = useRef({ y: 0, t: 0, active: false });
   const activeLineRef = useRef(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setClosing(false);
+      setDragY(0);
+      setDragging(false);
+      setDeviceOpen(false);
+    }
+  }, [isOpen]);
+
+  const animateClose = () => {
+    if (closing) return;
+    setDeviceOpen(false);
+    setClosing(true);
+    setDragging(false);
+    setTimeout(() => {
+      setClosing(false);
+      setDragY(0);
+      onClose?.();
+    }, 290);
+  };
+
+  const handleTouchStart = (e) => {
+    if (e.touches.length !== 1) return;
+    const tgt = e.target;
+    if (tgt.closest('input, button, a, .am-device-card')) return;
+    // If inside scrollable lyrics/queue, only allow pull-down when already at top
+    const scrollable = tgt.closest('.am-lyrics-scroll, .am-queue-scroll');
+    if (scrollable && scrollable.scrollTop > 4) return;
+    dragStartRef.current = { y: e.touches[0].clientY, t: Date.now(), active: true };
+  };
+
+  const handleTouchMove = (e) => {
+    if (!dragStartRef.current.active) return;
+    const dy = e.touches[0].clientY - dragStartRef.current.y;
+    if (dy > 6) {
+      setDragging(true);
+      setDragY(Math.min(dy, window.innerHeight));
+    } else if (dragging) {
+      setDragY(0);
+    }
+  };
+
+  const handleTouchEnd = () => {
+    if (!dragStartRef.current.active) return;
+    dragStartRef.current.active = false;
+    const dt = Math.max(1, Date.now() - dragStartRef.current.t);
+    const velocity = dragY / dt; // px/ms
+    if (dragY > 110 || velocity > 0.55) {
+      triggerHaptic();
+      animateClose();
+    } else {
+      setDragging(false);
+      setDragY(0);
+    }
+  };
+
+  const cycleQuality = () => {
+    const order = ['320kbps', '160kbps', '96kbps'];
+    const next = order[(order.indexOf(quality) + 1) % order.length];
+    setQuality(next);
+    saveStore('audio_quality', next);
+    triggerHaptic();
+    showToast(`Quality set to ${next}`, 'success');
+  };
 
   useEffect(() => {
     if (!isOpen || !currentTrack) return;
@@ -82,15 +155,41 @@ export function FullscreenPlayer({ isOpen, mode = 'player', onModeChange, onClos
     }
   };
 
+  const dragProgress = Math.min(1, dragY / 360);
+  const sheetStyle = closing
+    ? {
+        transform: 'translate3d(0, 100%, 0) scale(0.92)',
+        borderRadius: '38px',
+        opacity: 0.72,
+        transition: 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), border-radius 0.28s ease, opacity 0.28s ease',
+      }
+    : dragging || dragY > 0
+    ? {
+        transform: `translate3d(0, ${dragY}px, 0) scale(${(1 - dragProgress * 0.085).toFixed(3)})`,
+        borderRadius: `${Math.round(dragProgress * 38)}px`,
+        transition: dragging ? 'none' : 'transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.34s ease',
+      }
+    : undefined;
+
   return (
-    <div className="am-player" role="dialog" aria-modal="true" aria-label="Now playing">
+    <div
+      className={`am-player ${closing ? 'closing' : ''}`}
+      style={sheetStyle}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Now playing"
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchEnd}
+    >
       {currentTrack.artwork && (
         <div className="am-bg" style={{ backgroundImage: `url("${currentTrack.artwork}")` }} />
       )}
       <div className="am-scrim" />
 
       <div className="am-inner">
-        <div className="am-handle" onClick={onClose} title="Close player" />
+        <div className="am-handle" onClick={animateClose} title="Swipe down or tap to close" />
 
         {/* Mini-header for Lyrics & Queue modes (Exact match to Screenshots 1, 13, 14!) */}
         {mode !== 'player' ? (
@@ -397,11 +496,65 @@ export function FullscreenPlayer({ isOpen, mode = 'player', onModeChange, onClos
               <ListMusic size={21} />
             </button>
           </div>
-          <div style={{ textAlign: 'center', fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.5)', marginTop: -4 }}>
-            This device {autoPlayEnabled ? '• AutoPlay ON' : ''}
+          <div style={{ display: 'flex', justifyContent: 'center', marginTop: -2 }}>
+            <button
+              type="button"
+              className={`am-device-pill-btn ${deviceOpen ? 'active' : ''}`}
+              onClick={() => { triggerHaptic(); setDeviceOpen((v) => !v); }}
+            >
+              <span>This phone{autoPlayEnabled ? ' • AutoPlay' : ''}</span>
+            </button>
           </div>
         </div>
       </div>
+
+      {/* Video 1 Floating Liquid-Glass Device & Audio Quality Popover */}
+      {deviceOpen && (
+        <div className="am-device-backdrop" onClick={() => setDeviceOpen(false)}>
+          <div className="am-device-card" onClick={(e) => e.stopPropagation()}>
+            <div className="am-device-head">
+              <div className="am-device-thumb">
+                <Artwork src={currentTrack.artworkSmall || currentTrack.artwork} alt={currentTrack.title} trackId={currentTrack.id} iconSize={16} />
+              </div>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div className="am-device-song">{currentTrack.title}</div>
+                <div className="am-device-artist">{currentTrack.artist}</div>
+              </div>
+              <div className={`am-eq-dots ${isPlaying ? 'playing' : ''}`} aria-hidden="true">
+                <i /><i /><i /><i />
+              </div>
+            </div>
+
+            <div className="am-device-output">
+              <div className="am-device-output-fill" style={{ width: `${Math.round(volume * 100)}%` }} />
+              <div className="am-device-output-row">
+                <Smartphone size={18} />
+                <span>This Android Phone</span>
+                <Check size={18} style={{ marginLeft: 'auto' }} />
+              </div>
+            </div>
+
+            <div className="am-device-actions">
+              <button
+                type="button"
+                className={`am-device-action-btn ${autoPlayEnabled ? 'on' : ''}`}
+                onClick={() => { triggerHaptic(); toggleAutoPlay(); }}
+              >
+                <InfinityIcon size={15} />
+                <span>AutoPlay {autoPlayEnabled ? 'ON' : 'OFF'}</span>
+              </button>
+              <button
+                type="button"
+                className="am-device-action-btn"
+                onClick={cycleQuality}
+              >
+                <Sparkles size={15} />
+                <span>{quality}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

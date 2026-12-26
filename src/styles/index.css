@@ -3714,3 +3714,198 @@ input, textarea, select {
     animation: orbBloom 0.34s cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
+
+/* ==================== ROUTE SLIDE/FADE TRANSITION (Video 2!) ==================== */
+@keyframes routeEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.route-transition {
+  animation: routeEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+/* ==================== FULLSCREEN DEVICE GLASS POPOVER (Video 1!) ==================== */
+.am-device-pill-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 5px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.14s ease;
+}
+
+.am-device-pill-btn.active,
+.am-device-pill-btn:active {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.26);
+  color: #fff;
+  transform: scale(0.96);
+}
+
+.am-device-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 18px 18px 94px;
+  background: rgba(0, 0, 0, 0.28);
+  animation: fadeIn 0.18s ease;
+}
+
+@keyframes devicePopIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.am-device-card {
+  width: 100%;
+  max-width: 340px;
+  padding: 16px;
+  border-radius: 26px;
+  background: linear-gradient(180deg, rgba(46, 42, 38, 0.88) 0%, rgba(22, 20, 18, 0.94) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(28px) saturate(1.8);
+  -webkit-backdrop-filter: blur(28px) saturate(1.8);
+  box-shadow: 0 26px 64px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: devicePopIn 0.28s cubic-bezier(0.22, 1.15, 0.36, 1) both;
+}
+
+.am-device-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.am-device-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.am-device-song {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #f5f2eb;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.am-device-artist {
+  font-size: 12px;
+  color: rgba(245, 242, 235, 0.62);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.am-eq-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 16px;
+}
+
+.am-eq-dots i {
+  display: block;
+  width: 3px;
+  height: 4px;
+  border-radius: 2px;
+  background: #e3d5b8;
+  opacity: 0.55;
+}
+
+.am-eq-dots.playing i {
+  opacity: 1;
+}
+
+.am-eq-dots.playing i:nth-child(1) { animation: eq 0.7s ease-in-out infinite alternate; }
+.am-eq-dots.playing i:nth-child(2) { animation: eq 0.55s ease-in-out 0.12s infinite alternate; }
+.am-eq-dots.playing i:nth-child(3) { animation: eq 0.8s ease-in-out 0.24s infinite alternate; }
+.am-eq-dots.playing i:nth-child(4) { animation: eq 0.62s ease-in-out 0.08s infinite alternate; }
+
+.am-device-output {
+  position: relative;
+  overflow: hidden;
+  border-radius: 999px;
+  height: 48px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.am-device-output-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, rgba(227, 213, 184, 0.34), rgba(245, 242, 235, 0.24));
+  transition: width 0.2s ease;
+}
+
+.am-device-output-row {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f5f2eb;
+}
+
+.am-device-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.am-device-action-btn {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f5f2eb;
+  border-radius: 999px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.14s ease;
+}
+
+.am-device-action-btn.on {
+  background: rgba(227, 213, 184, 0.22);
+  border-color: rgba(227, 213, 184, 0.55);
+  color: #efe2c4;
+}
+
+.am-device-action-btn:active {
+  transform: scale(0.95);
+}

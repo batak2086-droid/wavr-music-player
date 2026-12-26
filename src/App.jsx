@@ -349,11 +349,11 @@ function SpotifyApp() {
     const top = e.currentTarget.scrollTop;
     setScrolled(top > 40);
     const delta = top - lastScrollTopRef.current;
-    if (top < 48) {
+    if (top < 40) {
       setDockCompact(false);
-    } else if (delta > 8 && top > 72 && currentTrack) {
+    } else if (delta > 3 && top > 56 && currentTrack) {
       setDockCompact(true);
-    } else if (delta < -10) {
+    } else if (delta < -6) {
       setDockCompact(false);
     }
     lastScrollTopRef.current = top;
@@ -397,6 +397,7 @@ function SpotifyApp() {
             }}
           />
 
+          <div key={`${route.view}-${route.id || ''}-${route.rawId || ''}`} className="route-transition">
           {route.view === 'home' && (
             <HomePage
               onNavigate={navigate}
@@ -459,6 +460,7 @@ function SpotifyApp() {
               onTintChange={setTintColor}
             />
           )}
+          </div>
 
           {route.view !== 'lyrics' && (
             <footer className="wavr-credit-footer">
