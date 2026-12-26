@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Play, Pause, Download } from 'lucide-react';
+import { Play, Pause, Download, LogIn } from 'lucide-react';
 import { getHomeFeed } from '../api/musicApi';
 import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
+import { useAuth } from '../context/AuthContext';
 import { Artwork } from '../components/Artwork';
 import { isWavrApp } from '../utils/platform';
 
@@ -43,6 +44,7 @@ function RingSkeleton() {
 export function HomePage({ onNavigate, onTintChange }) {
   const { currentTrack, isPlaying, contextName, playTrack, togglePlay } = usePlayer();
   const { likedSongs, recentlyPlayed, downloads } = useLibrary();
+  const { user, openAuthModal } = useAuth();
   const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
 
   const [feed, setFeed] = useState(null);
@@ -319,6 +321,28 @@ export function HomePage({ onNavigate, onTintChange }) {
           <span>REPLAY&apos;26</span>
           <Play size={10} fill="currentColor" />
         </button>
+
+        {!user ? (
+          <button
+            className="wavr-download-pill"
+            style={{ background: 'rgba(227, 213, 184, 0.14)', color: '#e3d5b8', borderColor: 'rgba(227, 213, 184, 0.35)' }}
+            onClick={() => openAuthModal('options')}
+          >
+            <LogIn size={13} />
+            <span>Sign in</span>
+          </button>
+        ) : (
+          <button
+            className="wavr-download-pill"
+            style={{ background: 'rgba(255, 255, 255, 0.08)', color: '#f5f2eb', borderColor: 'rgba(255, 255, 255, 0.16)' }}
+            onClick={() => openAuthModal('options')}
+          >
+            {user.photoURL && (
+              <img src={user.photoURL} alt="" style={{ width: 16, height: 16, borderRadius: '50%', objectFit: 'cover' }} />
+            )}
+            <span>{user.displayName?.split(' ')[0] || user.phoneNumber || 'Account'}</span>
+          </button>
+        )}
 
         {!isWavrApp() && (
           <a

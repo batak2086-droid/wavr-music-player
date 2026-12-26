@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight, Search, X, Bell, User, Download } from 'lucide-react';
 import { isWavrApp } from '../utils/platform';
+import { useAuth } from '../context/AuthContext';
 
 export function TopBar({
   route,
@@ -17,6 +18,8 @@ export function TopBar({
   tintColor,
 }) {
   const isSettings = route?.view === 'settings';
+  const { user, openAuthModal } = useAuth();
+  const initial = (user?.displayName || user?.email || user?.phoneNumber || 'W')[0].toUpperCase();
 
   return (
     <header
@@ -37,13 +40,22 @@ export function TopBar({
           </button>
         </div>
 
-        {/* Mobile left glass circle: Back on subpages, User avatar on Home */}
+        {/* Mobile left glass circle: Back on subpages, User avatar / Sign-in on Home */}
         <button
           className="glass-circle-btn topbar-center-brand"
-          onClick={isSettings || route?.view !== 'home' ? onBack : onOpenSettings}
-          aria-label={isSettings || route?.view !== 'home' ? 'Back' : 'Profile & Settings'}
+          onClick={isSettings || route?.view !== 'home' ? onBack : () => openAuthModal('options')}
+          aria-label={isSettings || route?.view !== 'home' ? 'Back' : user ? 'Account' : 'Sign in'}
+          style={user && route?.view === 'home' ? { overflow: 'hidden', padding: 0 } : undefined}
         >
-          {route?.view !== 'home' && canGoBack ? <ChevronLeft size={20} /> : <User size={19} />}
+          {route?.view !== 'home' && canGoBack ? (
+            <ChevronLeft size={20} />
+          ) : user?.photoURL ? (
+            <img src={user.photoURL} alt="Account" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          ) : user ? (
+            <span style={{ fontSize: 15, fontWeight: 800, color: '#e3d5b8' }}>{initial}</span>
+          ) : (
+            <User size={19} />
+          )}
         </button>
 
         <div className="search-bar-wrap">
@@ -76,6 +88,18 @@ export function TopBar({
       </div>
 
       <div className="topbar-right">
+        <button
+          className="wavr-auth-pill desktop-get-app"
+          onClick={() => openAuthModal('options')}
+          title={user ? `Signed in as ${user.displayName || user.email || user.phoneNumber}` : 'Sign in with Google or Phone OTP'}
+        >
+          {user?.photoURL ? (
+            <img src={user.photoURL} alt="" style={{ width: 20, height: 20, borderRadius: '50%', objectFit: 'cover' }} />
+          ) : (
+            <User size={14} />
+          )}
+          <span>{user ? (user.displayName?.split(' ')[0] || 'Account') : 'Sign in'}</span>
+        </button>
         {!isWavrApp() && (
           <a
             href="/wavr-v2.4.apk"

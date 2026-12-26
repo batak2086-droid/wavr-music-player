@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useLibrary } from '../context/LibraryContext';
 import { usePlayer } from '../context/PlayerContext';
+import { useAuth } from '../context/AuthContext';
 import { loadStore, saveStore } from '../utils/storage';
 import { formatTime } from '../utils/format';
 import { isWavrApp, getAppVersion, reloadLatestApp } from '../utils/platform';
@@ -13,6 +14,7 @@ import { formatBytes } from '../utils/offlineStore';
 
 export function SettingsPage({ onTintChange }) {
   const { likedSongs, playlists, downloads, totalDownloadBytes, clearDownloads, resetAllData, showToast } = useLibrary();
+  const { user, openAuthModal, signOutUser } = useAuth();
   const {
     mediaSessionEnabled, setMediaSessionEnabled,
     lyricsOffset, setLyricsOffset,
@@ -100,19 +102,47 @@ export function SettingsPage({ onTintChange }) {
             </button>
           )}
 
-          {matches('account', 'library', 'playlists', 'liked') && (
-            <div className="settings-row">
+          {matches('account', 'library', 'playlists', 'liked', 'login', 'google', 'phone', 'otp') && (
+            <button
+              className="settings-row"
+              onClick={() => (user ? openAuthModal('options') : openAuthModal('options'))}
+            >
               <div className="settings-row-left">
-                <User size={20} />
+                {user?.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt=""
+                    style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+                  />
+                ) : (
+                  <User size={20} color="#e3d5b8" />
+                )}
                 <div>
-                  <div className="settings-row-title">Library & Storage</div>
+                  <div className="settings-row-title">
+                    {user ? (user.displayName || user.phoneNumber || 'Signed In') : 'Sign in with Google or Phone OTP'}
+                  </div>
                   <div className="settings-row-sub">
-                    {likedSongs.length} Liked Songs • {playlists.length} Playlists (saved locally)
+                    {user
+                      ? `${user.email || user.phoneNumber || 'Connected'} • ${user.provider === 'phone' ? 'Phone OTP' : 'Google'}`
+                      : 'Sign in using your Google account or SMS OTP verification'}
                   </div>
                 </div>
               </div>
-              <ChevronRight size={18} color="#706b62" />
-            </div>
+              {user ? (
+                <span
+                  className="outline-pill-btn"
+                  style={{ fontSize: 11, padding: '4px 10px', color: '#ff7a85', borderColor: 'rgba(255,122,133,0.4)' }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    signOutUser();
+                  }}
+                >
+                  Sign out
+                </span>
+              ) : (
+                <span className="wavr-download-pill" style={{ padding: '5px 12px' }}>Sign in</span>
+              )}
+            </button>
           )}
 
           {matches('listen together', 'share', 'link') && (

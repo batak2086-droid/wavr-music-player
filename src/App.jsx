@@ -18,6 +18,8 @@ import { LyricsPage } from './pages/LyricsPage';
 import { LibraryPage } from './pages/LibraryPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { BrowsePage } from './pages/BrowsePage';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthModal } from './components/AuthModal';
 import { useElasticBounce } from './utils/useElasticBounce';
 
 function SpotifyApp() {
@@ -25,6 +27,7 @@ function SpotifyApp() {
     toasts, createPlaylist, updatePlaylist, deletePlaylist,
     addTrackToPlaylist, toggleLike,
   } = useLibrary();
+  const { authModalOpen, openAuthModal, closeAuthModal } = useAuth();
   const {
     currentTrack, currentTime, duration, togglePlay, seek,
     nextTrack, prevTrack, toggleMute, toggleShuffle, cycleRepeat,
@@ -58,6 +61,7 @@ function SpotifyApp() {
     menuState,
     songInfoTrack,
     playlistModalOpen: playlistModal.open,
+    authModalOpen,
     fullscreenOpen,
     fullscreenMode,
   };
@@ -121,6 +125,10 @@ function SpotifyApp() {
       setPlaylistModal({ open: false, playlist: null, pendingTrack: null });
       return true;
     }
+    if (st.authModalOpen) {
+      closeAuthModal();
+      return true;
+    }
     if (st.fullscreenOpen) {
       if (st.fullscreenMode !== 'player') {
         setFullscreenMode('player');
@@ -136,7 +144,20 @@ function SpotifyApp() {
       return true;
     }
     return false;
-  }, []);
+  }, [closeAuthModal]);
+
+  // If Android app opened browser with ?openAuth=google, open Sign-in modal automatically!
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('openAuth') === 'google') {
+        openAuthModal('options');
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+    } catch {
+      // Ignore
+    }
+  }, [openAuthModal]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -480,6 +501,8 @@ function SpotifyApp() {
         onClose={() => setSongInfoTrack(null)}
       />
 
+      <AuthModal />
+
       {toasts.length > 0 && (
         <div className="toast-stack" role="status" aria-live="polite">
           {toasts.map((t) => (
@@ -496,9 +519,11 @@ function SpotifyApp() {
 export default function App() {
   return (
     <LibraryProvider>
-      <PlayerProvider>
-        <SpotifyApp />
-      </PlayerProvider>
+      <AuthProvider>
+        <PlayerProvider>
+          <SpotifyApp />
+        </PlayerProvider>
+      </AuthProvider>
     </LibraryProvider>
   );
 }
