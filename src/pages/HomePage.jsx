@@ -326,7 +326,7 @@ export function HomePage({ onNavigate, onTintChange }) {
           <button
             className="wavr-download-pill"
             style={{ background: 'rgba(227, 213, 184, 0.14)', color: '#e3d5b8', borderColor: 'rgba(227, 213, 184, 0.35)' }}
-            onClick={() => openAuthModal('options')}
+            onClick={openAuthModal}
           >
             <LogIn size={13} />
             <span>Sign in</span>
@@ -335,12 +335,12 @@ export function HomePage({ onNavigate, onTintChange }) {
           <button
             className="wavr-download-pill"
             style={{ background: 'rgba(255, 255, 255, 0.08)', color: '#f5f2eb', borderColor: 'rgba(255, 255, 255, 0.16)' }}
-            onClick={() => openAuthModal('options')}
+            onClick={openAuthModal}
           >
             {user.photoURL && (
               <img src={user.photoURL} alt="" style={{ width: 16, height: 16, borderRadius: '50%', objectFit: 'cover' }} />
             )}
-            <span>{user.displayName?.split(' ')[0] || user.phoneNumber || 'Account'}</span>
+            <span>{user.displayName?.split(' ')[0] || 'Account'}</span>
           </button>
         )}
 

@@ -102,10 +102,10 @@ export function SettingsPage({ onTintChange }) {
             </button>
           )}
 
-          {matches('account', 'library', 'playlists', 'liked', 'login', 'google', 'phone', 'otp') && (
+          {matches('account', 'library', 'playlists', 'liked', 'login', 'google', 'sign in') && (
             <button
               className="settings-row"
-              onClick={() => (user ? openAuthModal('options') : openAuthModal('options'))}
+              onClick={openAuthModal}
             >
               <div className="settings-row-left">
                 {user?.photoURL ? (
@@ -119,12 +119,12 @@ export function SettingsPage({ onTintChange }) {
                 )}
                 <div>
                   <div className="settings-row-title">
-                    {user ? (user.displayName || user.phoneNumber || 'Signed In') : 'Sign in with Google or Phone OTP'}
+                    {user ? (user.displayName || user.email || 'Signed In') : 'Sign in with Google'}
                   </div>
                   <div className="settings-row-sub">
                     {user
-                      ? `${user.email || user.phoneNumber || 'Connected'} • ${user.provider === 'phone' ? 'Phone OTP' : 'Google'}`
-                      : 'Sign in using your Google account or SMS OTP verification'}
+                      ? `${user.email || 'Connected'} • Google Account`
+                      : 'Sign in quickly with your Google account'}
                   </div>
                 </div>
               </div>
@@ -140,7 +140,7 @@ export function SettingsPage({ onTintChange }) {
                   Sign out
                 </span>
               ) : (
-                <span className="wavr-download-pill" style={{ padding: '5px 12px' }}>Sign in</span>
+                <span className="wavr-download-pill" style={{ padding: '5px 12px' }}>Google</span>
               )}
             </button>
           )}

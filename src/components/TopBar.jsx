@@ -19,7 +19,7 @@ export function TopBar({
 }) {
   const isSettings = route?.view === 'settings';
   const { user, openAuthModal } = useAuth();
-  const initial = (user?.displayName || user?.email || user?.phoneNumber || 'W')[0].toUpperCase();
+  const initial = (user?.displayName || user?.email || 'W')[0].toUpperCase();
 
   return (
     <header
@@ -43,7 +43,7 @@ export function TopBar({
         {/* Mobile left glass circle: Back on subpages, User avatar / Sign-in on Home */}
         <button
           className="glass-circle-btn topbar-center-brand"
-          onClick={isSettings || route?.view !== 'home' ? onBack : () => openAuthModal('options')}
+          onClick={isSettings || route?.view !== 'home' ? onBack : openAuthModal}
           aria-label={isSettings || route?.view !== 'home' ? 'Back' : user ? 'Account' : 'Sign in'}
           style={user && route?.view === 'home' ? { overflow: 'hidden', padding: 0 } : undefined}
         >
@@ -90,8 +90,8 @@ export function TopBar({
       <div className="topbar-right">
         <button
           className="wavr-auth-pill desktop-get-app"
-          onClick={() => openAuthModal('options')}
-          title={user ? `Signed in as ${user.displayName || user.email || user.phoneNumber}` : 'Sign in with Google or Phone OTP'}
+          onClick={openAuthModal}
+          title={user ? `Signed in as ${user.displayName || user.email}` : 'Sign in with Google'}
         >
           {user?.photoURL ? (
             <img src={user.photoURL} alt="" style={{ width: 20, height: 20, borderRadius: '50%', objectFit: 'cover' }} />

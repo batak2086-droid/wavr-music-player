@@ -151,7 +151,7 @@ function SpotifyApp() {
     try {
       const params = new URLSearchParams(window.location.search);
       if (params.get('openAuth') === 'google') {
-        openAuthModal('options');
+        openAuthModal();
         window.history.replaceState({}, '', window.location.pathname);
       }
     } catch {

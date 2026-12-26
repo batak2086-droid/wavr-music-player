@@ -41,34 +41,18 @@ export function getFriendlyAuthError(err) {
   const code = err?.code || '';
   switch (code) {
     case 'auth/popup-closed-by-user':
-      return 'Sign-in cancelled before finishing.';
+      return 'Google Sign-In cancelled before finishing.';
     case 'auth/cancelled-popup-request':
-      return 'Another sign-in window is already open.';
+      return 'A Google Sign-In window is already open.';
     case 'auth/unauthorized-domain':
       return 'Domain not authorized in Firebase Console. Add wavr-music-player.vercel.app under Authentication → Settings → Authorized domains.';
     case 'auth/operation-not-allowed':
-      return 'This sign-in method is not enabled yet in Firebase Console → Authentication → Sign-in method.';
-    case 'auth/invalid-phone-number':
-      return 'Please enter a valid phone number with country code (e.g. +91 9876543210).';
-    case 'auth/missing-phone-number':
-      return 'Please enter your mobile number first.';
-    case 'auth/too-many-requests':
-      return 'Too many OTP attempts. Please wait a few minutes and try again.';
-    case 'auth/quota-exceeded':
-      return 'Daily SMS OTP quota reached on Firebase. Try Google Sign-In or upgrade SMS quota.';
-    case 'auth/billing-not-enabled':
-      return 'Firebase SMS OTP requires Blaze billing plan enabled on the Firebase project (includes free daily tier).';
-    case 'auth/invalid-verification-code':
-      return 'Incorrect OTP code. Please check your SMS and try again.';
-    case 'auth/code-expired':
-      return 'OTP expired. Tap Resend OTP to get a new code.';
-    case 'auth/captcha-check-failed':
-      return 'Verification check failed. Please complete the checkbox and try again.';
+      return 'Google Sign-In is not enabled yet in Firebase Console → Authentication → Sign-in method.';
     case 'auth/network-request-failed':
       return 'No internet connection. Check your data/Wi-Fi and try again.';
     case 'auth/invalid-api-key':
       return 'Firebase API key is invalid. Check your VITE_FIREBASE_* settings.';
     default:
-      return err?.message || 'Sign-in failed. Please try again.';
+      return err?.message || 'Google Sign-In failed. Please try again.';
   }
 }
