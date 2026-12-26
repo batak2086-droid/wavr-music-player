@@ -49,7 +49,7 @@ export function AuthModal() {
   };
 
   return (
-    <div className="modal-overlay" onClick={closeAuthModal}>
+    <div className="modal-overlay" style={{ flexDirection: 'column', gap: 14 }} onClick={closeAuthModal}>
       <div className="modal-card auth-modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div>
@@ -144,6 +144,18 @@ export function AuthModal() {
             </div>
           </div>
         )}
+      </div>
+
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          fontSize: 13,
+          fontWeight: 600,
+          letterSpacing: '0.03em',
+          color: 'rgba(245, 242, 235, 0.78)',
+        }}
+      >
+        Made by <strong style={{ color: '#e3d5b8', fontWeight: 800 }}>Harsh Tiwari</strong>
       </div>
     </div>
   );

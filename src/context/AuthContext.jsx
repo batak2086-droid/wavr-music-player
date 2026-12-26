@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   onAuthStateChanged,
   signInWithPopup,
@@ -37,6 +37,15 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => loadStore(USER_CACHE_KEY, null));
   const [authLoading, setAuthLoading] = useState(isFirebaseConfigured);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const autoPromptedRef = useRef(false);
+
+  // Automatically show the Sign-In popup on launch whenever user is signed out (and online)
+  useEffect(() => {
+    if (authLoading || user || autoPromptedRef.current) return;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+    autoPromptedRef.current = true;
+    setAuthModalOpen(true);
+  }, [authLoading, user]);
 
   // Receive Google OAuth tokens returned from the in-app Android Custom Tab sheet (wavr://auth)
   useEffect(() => {
