@@ -49,7 +49,9 @@ function SpotifyApp() {
   const [menuState, setMenuState] = useState(null);
   const [playlistModal, setPlaylistModal] = useState({ open: false, playlist: null, pendingTrack: null });
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
+  const [fullscreenClosing, setFullscreenClosing] = useState(false);
   const [fullscreenMode, setFullscreenMode] = useState('player'); // player | lyrics | queue
+  const closeFsTimerRef = useRef(null);
   const [songInfoTrack, setSongInfoTrack] = useState(null);
 
   const mainScrollRef = useRef(null);
@@ -89,14 +91,22 @@ function SpotifyApp() {
   }, []);
 
   const openFullscreen = useCallback((initialMode = 'player') => {
+    clearTimeout(closeFsTimerRef.current);
+    setFullscreenClosing(false);
     setFullscreenMode(initialMode);
     setFullscreenOpen(true);
     pushGuard('fullscreen');
   }, [pushGuard]);
 
   const closeFullscreen = useCallback(() => {
-    setFullscreenOpen(false);
-    setFullscreenMode('player');
+    if (closeFsTimerRef.current) clearTimeout(closeFsTimerRef.current);
+    setFullscreenClosing(true);
+    closeFsTimerRef.current = setTimeout(() => {
+      setFullscreenOpen(false);
+      setFullscreenClosing(false);
+      setFullscreenMode('player');
+      closeFsTimerRef.current = null;
+    }, 300);
   }, []);
 
   const handleFullscreenModeChange = useCallback((nextMode) => {
@@ -137,8 +147,7 @@ function SpotifyApp() {
         setFullscreenMode('player');
         return true;
       }
-      setFullscreenOpen(false);
-      setFullscreenMode('player');
+      closeFullscreen();
       return true;
     }
     if (histIdxRef.current > 0) {
@@ -147,7 +156,7 @@ function SpotifyApp() {
       return true;
     }
     return false;
-  }, [closeAuthModal]);
+  }, [closeAuthModal, closeFullscreen]);
 
   // If Android app opened browser with ?openAuth=google, open Sign-in modal automatically!
   useEffect(() => {
@@ -517,6 +526,7 @@ function SpotifyApp() {
 
       <FullscreenPlayer
         isOpen={fullscreenOpen}
+        isClosing={fullscreenClosing}
         mode={fullscreenMode}
         onModeChange={handleFullscreenModeChange}
         onClose={closeFullscreen}

@@ -12,7 +12,7 @@ import { Artwork } from './Artwork';
 import { loadStore, saveStore } from '../utils/storage';
 import { triggerHaptic } from '../utils/platform';
 
-export function FullscreenPlayer({ isOpen, mode = 'player', onModeChange, onClose, onOpenMenu }) {
+export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', onModeChange, onClose, onOpenMenu }) {
   const {
     currentTrack, isPlaying, isLoading, currentTime, duration,
     volume, setVolume, lyricsOffset, contextName,
@@ -45,15 +45,10 @@ export function FullscreenPlayer({ isOpen, mode = 'player', onModeChange, onClos
   }, [isOpen]);
 
   const animateClose = () => {
-    if (closing) return;
+    if (closing || isClosing) return;
     setDeviceOpen(false);
-    setClosing(true);
     setDragging(false);
-    setTimeout(() => {
-      setClosing(false);
-      setDragY(0);
-      onClose?.();
-    }, 290);
+    onClose?.();
   };
 
   const handleTouchStart = (e) => {
@@ -156,9 +151,10 @@ export function FullscreenPlayer({ isOpen, mode = 'player', onModeChange, onClos
   };
 
   const dragProgress = Math.min(1, dragY / 360);
-  const sheetStyle = closing
+  const effectiveClosing = closing || isClosing;
+  const sheetStyle = effectiveClosing
     ? {
-        transform: 'translate3d(0, 100%, 0) scale(0.92)',
+        transform: 'translate3d(0, 100%, 0) scale(0.91)',
         borderRadius: '38px',
         opacity: 0.72,
         transition: 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), border-radius 0.28s ease, opacity 0.28s ease',
@@ -173,7 +169,7 @@ export function FullscreenPlayer({ isOpen, mode = 'player', onModeChange, onClos
 
   return (
     <div
-      className={`am-player ${closing ? 'closing' : ''}`}
+      className={`am-player ${effectiveClosing ? 'closing' : ''} ${dragging ? 'dragging' : ''}`}
       style={sheetStyle}
       role="dialog"
       aria-modal="true"

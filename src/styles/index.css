@@ -3909,3 +3909,168 @@ input, textarea, select {
 .am-device-action-btn:active {
   transform: scale(0.95);
 }
+
+.am-player.closing,
+.am-player.dragging {
+  animation: none !important;
+}
+
+/* ==================== EXACT VIDEO SINGLE-CAPSULE 4-TAB SLIDING TOOLBAR ==================== */
+@media (max-width: 820px) {
+  .mobile-bottom-nav.glass-pill-nav {
+    left: 16px !important;
+    right: 16px !important;
+    bottom: 14px !important;
+    height: 62px !important;
+    padding: 5px !important;
+    border-radius: 999px !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 0 !important;
+    align-items: center !important;
+    background: linear-gradient(
+      180deg,
+      rgba(48, 46, 42, 0.42) 0%,
+      rgba(18, 17, 15, 0.62) 58%,
+      rgba(10, 10, 9, 0.74) 100%
+    ) !important;
+    backdrop-filter: blur(28px) saturate(1.9) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(1.9) !important;
+    border: 1px solid rgba(255, 255, 255, 0.24) !important;
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.42),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.14),
+      0 14px 36px rgba(0, 0, 0, 0.66) !important;
+    transition:
+      background 0.3s ease,
+      border-color 0.3s ease,
+      box-shadow 0.3s ease,
+      padding 0.36s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+
+  /* Sliding frosted glass capsule highlight inside the pill! */
+  .nav-sliding-pill {
+    position: absolute;
+    top: 5px;
+    bottom: 5px;
+    left: 5px;
+    width: calc((100% - 10px) / 4);
+    border-radius: 999px;
+    pointer-events: none;
+    z-index: 1;
+    transform: translate3d(calc(var(--active-idx, 0) * 100%), 0, 0);
+    transition:
+      transform 0.38s cubic-bezier(0.22, 1.12, 0.36, 1),
+      opacity 0.22s ease;
+    background: linear-gradient(
+      180deg,
+      rgba(227, 213, 184, 0.28) 0%,
+      rgba(120, 108, 86, 0.24) 55%,
+      rgba(48, 42, 34, 0.34) 100%
+    );
+    border: 1px solid rgba(227, 213, 184, 0.42);
+    box-shadow:
+      inset 0 1px 0.8px rgba(255, 255, 255, 0.42),
+      0 4px 14px rgba(0, 0, 0, 0.35);
+  }
+
+  .nav-tab-btn {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: transparent;
+    color: rgba(240, 236, 228, 0.72);
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition:
+      color 0.22s ease,
+      transform 0.3s cubic-bezier(0.22, 1.1, 0.36, 1),
+      opacity 0.22s ease,
+      background 0.28s ease,
+      border-color 0.28s ease;
+  }
+
+  .nav-tab-btn.active {
+    color: #f3e6ca;
+  }
+
+  .nav-tab-btn:active {
+    transform: scale(0.9);
+  }
+
+  /* COMPACT SCROLL STATE (Video 2 f_08): single pill splits into Left Home Orb + Center Mini-Player + Right Search Orb! */
+  .mobile-bottom-nav.glass-pill-nav.compact {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    padding: 0 !important;
+    left: 14px !important;
+    right: 14px !important;
+    pointer-events: none !important;
+  }
+
+  .mobile-bottom-nav.glass-pill-nav.compact .nav-sliding-pill {
+    opacity: 0;
+  }
+
+  .mobile-bottom-nav.glass-pill-nav.compact .tab-mid {
+    opacity: 0 !important;
+    transform: scale(0.3) !important;
+    pointer-events: none !important;
+  }
+
+  .mobile-bottom-nav.glass-pill-nav.compact .tab-edge {
+    pointer-events: auto !important;
+    width: 58px !important;
+    height: 58px !important;
+    border-radius: 50% !important;
+    background: radial-gradient(
+      circle at 50% 14%,
+      rgba(62, 58, 52, 0.56) 0%,
+      rgba(18, 17, 15, 0.72) 65%,
+      rgba(10, 10, 9, 0.82) 100%
+    ) !important;
+    backdrop-filter: blur(24px) saturate(1.85) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(1.85) !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+    box-shadow:
+      inset 0 1.2px 1.2px rgba(255, 255, 255, 0.45),
+      0 10px 26px rgba(0, 0, 0, 0.65) !important;
+    color: #f5f2eb !important;
+  }
+
+  .mobile-bottom-nav.glass-pill-nav.compact .tab-home {
+    justify-self: start !important;
+  }
+
+  .mobile-bottom-nav.glass-pill-nav.compact .tab-search {
+    justify-self: end !important;
+  }
+
+  /* Match exact expanded Mini-Player Pill spacing right above the 4-tab capsule */
+  .mobile-mini-player {
+    left: 16px !important;
+    right: 16px !important;
+    bottom: 84px !important;
+    height: 60px !important;
+  }
+
+  .mobile-mini-player.compact {
+    left: 80px !important;
+    right: 80px !important;
+    bottom: 16px !important;
+    height: 58px !important;
+  }
+
+  /* Allow instant close animation to override entrance animation cleanly */
+  .am-player.closing {
+    animation: none !important;
+  }
+}

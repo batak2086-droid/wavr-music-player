@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1,
   Volume2, Volume1, VolumeX, Heart, Mic2, ListMusic, Maximize2,
-  PanelRight, Loader2, Home, Search, Layers, Plus, LayoutGrid, FastForward,
+  PanelRight, Loader2, Home, Search, Layers, Compass, FastForward,
 } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
@@ -46,6 +46,21 @@ export function PlayerBar({
   };
 
   const VolumeIcon = isMuted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
+
+  const isLibraryView =
+    route.view === 'library' ||
+    route.view === 'liked' ||
+    route.view === 'downloads' ||
+    route.view === 'custom_playlist' ||
+    route.view === 'recent';
+  const activeTabIdx =
+    route.view === 'browse'
+      ? 1
+      : isLibraryView
+      ? 2
+      : route.view === 'search'
+      ? 3
+      : 0;
 
   return (
     <>
@@ -299,44 +314,40 @@ export function PlayerBar({
         </div>
       )}
 
-      {/* Signature wavr 5-Orb Circular Glass Bottom Dock (morphs to Home + Player + Search on scroll!) */}
-      <nav className={`mobile-bottom-nav ${dockCompact ? 'compact' : ''}`} aria-label="Mobile navigation">
+      {/* Exact Video 4-Tab Single Liquid-Glass Capsule Toolbar (splits smoothly on scroll!) */}
+      <nav
+        className={`mobile-bottom-nav glass-pill-nav ${dockCompact ? 'compact' : ''}`}
+        style={{ '--active-idx': activeTabIdx }}
+        aria-label="Mobile navigation"
+      >
+        <div className="nav-sliding-pill" aria-hidden="true" />
+
         <button
-          className={`wavr-orb orb-edge orb-home ${route.view === 'home' ? 'active' : ''}`}
+          className={`nav-tab-btn tab-edge tab-home ${activeTabIdx === 0 ? 'active' : ''}`}
           onClick={() => { triggerHaptic(); onExpandDock?.(); onNavigate({ view: 'home' }); }}
           aria-label="Home"
         >
-          <Home size={22} fill={route.view === 'home' ? 'currentColor' : 'none'} strokeWidth={2} />
+          <Home size={22} fill={activeTabIdx === 0 ? 'currentColor' : 'none'} strokeWidth={2.1} />
         </button>
 
         <button
-          className={`wavr-orb orb-mid ${route.view === 'library' || route.view === 'liked' || route.view === 'custom_playlist' || route.view === 'recent' ? 'active' : ''}`}
+          className={`nav-tab-btn tab-mid ${activeTabIdx === 1 ? 'active' : ''}`}
+          onClick={() => { triggerHaptic(); onExpandDock?.(); onNavigate({ view: 'browse' }); }}
+          aria-label="Explore"
+        >
+          <Compass size={22} strokeWidth={2} />
+        </button>
+
+        <button
+          className={`nav-tab-btn tab-mid ${activeTabIdx === 2 ? 'active' : ''}`}
           onClick={() => { triggerHaptic(); onExpandDock?.(); onNavigate({ view: 'library' }); }}
-          aria-label="Your Library"
+          aria-label="Library"
         >
           <Layers size={21} strokeWidth={2} />
         </button>
 
         <button
-          className="wavr-orb orb-add orb-mid"
-          onClick={() => { triggerHaptic(); onExpandDock?.(); onCreatePlaylist?.(); }}
-          aria-label="Create playlist"
-        >
-          <span className="wavr-orb-add-inner">
-            <Plus size={22} strokeWidth={2.5} />
-          </span>
-        </button>
-
-        <button
-          className={`wavr-orb orb-mid ${route.view === 'browse' ? 'active' : ''}`}
-          onClick={() => { triggerHaptic(); onExpandDock?.(); onNavigate({ view: 'browse' }); }}
-          aria-label="Browse categories"
-        >
-          <LayoutGrid size={21} strokeWidth={2} />
-        </button>
-
-        <button
-          className={`wavr-orb orb-edge orb-search ${route.view === 'search' ? 'active' : ''}`}
+          className={`nav-tab-btn tab-edge tab-search ${activeTabIdx === 3 ? 'active' : ''}`}
           onClick={() => { triggerHaptic(); onExpandDock?.(); onNavigate({ view: 'search' }); }}
           aria-label="Search"
         >
