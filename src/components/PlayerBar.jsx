@@ -88,21 +88,24 @@ export function PlayerBar({
     if (dockCompact) return;
     navDragState.current = {
       active: true,
+      pointerId: e.pointerId,
       startX: e.clientX,
       moved: false,
       lastIdx: activeTabIdx,
     };
-    try {
-      e.currentTarget.setPointerCapture?.(e.pointerId);
-    } catch {
-      // Ignore
-    }
+    // Do NOT call setPointerCapture on pointerdown — that steals click events from child buttons!
   };
 
   const handleNavPointerMove = (e) => {
     if (!navDragState.current.active || dockCompact) return;
-    if (Math.abs(e.clientX - navDragState.current.startX) > 6) {
+    const dx = Math.abs(e.clientX - navDragState.current.startX);
+    if (!navDragState.current.moved && dx > 10) {
       navDragState.current.moved = true;
+      try {
+        navBarRef.current?.setPointerCapture?.(e.pointerId);
+      } catch {
+        // Ignore
+      }
     }
     if (!navDragState.current.moved) return;
     const ratio = getRatioFromClientX(e.clientX);
@@ -117,17 +120,19 @@ export function PlayerBar({
   const handleNavPointerEnd = (e) => {
     if (!navDragState.current.active) return;
     const wasMoved = navDragState.current.moved;
+    const pId = navDragState.current.pointerId;
     navDragState.current.active = false;
     navDragState.current.moved = false;
-    try {
-      e.currentTarget.releasePointerCapture?.(e.pointerId);
-    } catch {
-      // Ignore
-    }
     if (wasMoved) {
+      try {
+        navBarRef.current?.releasePointerCapture?.(pId);
+      } catch {
+        // Ignore
+      }
       const ratio = getRatioFromClientX(e.clientX);
       const targetIdx = Math.round(ratio);
       setNavDragRatio(null);
+      triggerHaptic();
       onExpandDock?.();
       onNavigate(TAB_ROUTES[targetIdx]);
     } else {

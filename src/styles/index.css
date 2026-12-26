@@ -3589,16 +3589,24 @@ input, textarea, select {
 
   .mini-play-btn {
     color: #fff !important;
-    width: 34px !important;
-    height: 34px !important;
+    width: 40px !important;
+    height: 40px !important;
     flex-shrink: 0;
+    position: relative;
+    z-index: 4;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .mini-next-btn {
     color: #fff !important;
-    width: 36px !important;
-    height: 36px !important;
+    width: 40px !important;
+    height: 40px !important;
     flex-shrink: 0;
+    position: relative;
+    z-index: 4;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
     overflow: hidden;
     transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1),
                 opacity 0.24s ease,
@@ -3932,7 +3940,8 @@ input, textarea, select {
     gap: 0 !important;
     align-items: center !important;
     justify-items: stretch !important;
-    touch-action: none !important;
+    pointer-events: auto !important;
+    touch-action: pan-y !important;
     user-select: none !important;
     -webkit-user-select: none !important;
     background: linear-gradient(
@@ -4014,6 +4023,8 @@ input, textarea, select {
     justify-content: center;
     cursor: pointer;
     padding: 0;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
     transition:
       color 0.2s ease,
       transform 0.26s cubic-bezier(0.22, 1.2, 0.36, 1),
