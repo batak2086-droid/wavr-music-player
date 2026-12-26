@@ -2374,8 +2374,9 @@ input, textarea, select {
   }
 
   .topbar {
-    padding: 0 14px;
-    height: 62px;
+    padding: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 6px) 14px 8px 14px;
+    height: auto;
+    min-height: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 62px);
   }
 
   .topbar-center-brand {
@@ -2871,7 +2872,7 @@ input, textarea, select {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 12px 24px 26px 24px;
+  padding: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 12px) 24px calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 26px) 24px;
   max-width: 560px;
   width: 100%;
   margin: 0 auto;
@@ -3161,7 +3162,7 @@ input, textarea, select {
   }
 
   .main-scroll {
-    padding-bottom: 168px !important;
+    padding-bottom: calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 168px) !important;
   }
 
   /* EXACT Liquid-Glass Floating Mini-Player Pill */
@@ -3928,7 +3929,7 @@ input, textarea, select {
   .mobile-bottom-nav.slide-pill-nav {
     left: 16px !important;
     right: 16px !important;
-    bottom: 14px !important;
+    bottom: calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 14px) !important;
     height: 64px !important;
     padding: 5px !important;
     transform: none !important;
@@ -4047,7 +4048,7 @@ input, textarea, select {
   .mobile-mini-player {
     left: 16px !important;
     right: 16px !important;
-    bottom: 84px !important;
+    bottom: calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 84px) !important;
     height: 60px !important;
     padding: 8px 14px 8px 9px !important;
     border-radius: 999px !important;
@@ -4130,7 +4131,7 @@ input, textarea, select {
   .mobile-mini-player.compact {
     left: 80px !important;
     right: 80px !important;
-    bottom: 17px !important;
+    bottom: calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 17px) !important;
     height: 58px !important;
   }
 }

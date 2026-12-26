@@ -286,8 +286,8 @@ export function Sidebar({
           <div style={{ padding: '8px 12px 10px 12px', borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
             {!isWavrApp() ? (
               <a
-                href="/wavr-v2.6.apk"
-                download="wavr-v2.6.apk"
+                href="/wavr-v2.7.apk"
+                download="wavr-v2.7.apk"
                 className="wavr-download-pill"
                 style={{ padding: '5px 11px', fontSize: 11, textDecoration: 'none' }}
               >
