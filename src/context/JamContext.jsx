@@ -63,6 +63,9 @@ export function JamProvider({ children }) {
   const [members, setMembers] = useState({}); // peerId -> { name, lastSeen }
   const [reactions, setReactions] = useState([]); // [{ id, emoji, name, x }]
   const [jamModalOpen, setJamModalOpen] = useState(false);
+  const [transport, setTransport] = useState('idle'); // idle | ws | poll | error
+  const [lastSyncError, setLastSyncError] = useState('');
+  const [lastEventTime, setLastEventTime] = useState(0);
 
   const peerIdRef = useRef(`p_${Math.random().toString(36).slice(2, 9)}`);
   const wsRef = useRef(null);
@@ -116,11 +119,18 @@ export function JamProvider({ children }) {
         body: JSON.stringify(msg),
       });
       if (res.status === 429) {
+        setLastSyncError('Rate limited (429) — wait a moment');
         showToast('Jam sync busy — wait a few seconds', 'error');
         return false;
       }
-      return res.ok;
-    } catch {
+      if (!res.ok) {
+        setLastSyncError(`Send failed (HTTP ${res.status})`);
+        return false;
+      }
+      setLastSyncError('');
+      return true;
+    } catch (err) {
+      setLastSyncError('Network error — check internet');
       return false;
     }
   }, [rememberEvent, showToast]);
@@ -134,14 +144,16 @@ export function JamProvider({ children }) {
     }, 2600);
   }, []);
 
-  const applyRemoteState = useCallback((msg) => {
+  const applyRemoteState = useCallback((msg, serverTimeSec = 0) => {
     if (!msg?.track?.id) return;
-    const ageSec = (Date.now() - (msg.updatedAt || Date.now())) / 1000;
-    if (ageSec > 1800) return; // Ignore states older than 30 min
-    const livePos = (Number(msg.position) || 0) + (msg.isPlaying ? Math.max(0, ageSec) : 0);
+    const nowSec = serverTimeSec > 0 ? serverTimeSec : Date.now() / 1000;
+    const sentSec = serverTimeSec > 0 ? serverTimeSec : (msg.updatedAt || Date.now()) / 1000;
+    const ageSec = Math.max(0, Math.min(1800, nowSec - sentSec));
+    const livePos = (Number(msg.position) || 0) + (msg.isPlaying ? ageSec : 0);
     suppressBroadcastUntilRef.current = Date.now() + 2600;
     lastStateKeyRef.current = `${msg.track.id}:${msg.isPlaying ? 1 : 0}`;
     lastTimeRef.current = livePos;
+    setLastEventTime(Date.now());
     latestRef.current.syncPlaybackFromRemote?.({
       track: msg.track,
       isPlaying: Boolean(msg.isPlaying),
@@ -149,7 +161,7 @@ export function JamProvider({ children }) {
     });
   }, []);
 
-  const handleParsedMessage = useCallback((msg, { isReplay = false } = {}) => {
+  const handleParsedMessage = useCallback((msg, { isReplay = false, serverTimeSec = 0 } = {}) => {
     if (!msg || !rememberEvent(msg.eventId)) return;
 
     // Presence tracking for other peers
@@ -166,6 +178,7 @@ export function JamProvider({ children }) {
         ...prev,
         [msg.senderId]: { name: msg.senderName || 'Friend', lastSeen: Date.now() },
       }));
+      setLastEventTime(Date.now());
     }
 
     if (msg.senderId === peerIdRef.current) return;
@@ -192,7 +205,7 @@ export function JamProvider({ children }) {
     }
 
     if (msg.type === 'state' && !isReplay) {
-      applyRemoteState(msg);
+      applyRemoteState(msg, serverTimeSec);
     }
   }, [applyRemoteState, publish, rememberEvent, showToast, spawnReaction]);
 
@@ -204,11 +217,19 @@ export function JamProvider({ children }) {
       const res = await fetch(`https://ntfy.sh/${topicFor(clean)}/json?since=${encodeURIComponent(since)}&poll=1`, {
         cache: 'no-store',
       });
-      if (!res.ok) return false;
+      if (res.status === 429) {
+        setLastSyncError('Rate limited (429) — wait a moment');
+        return false;
+      }
+      if (!res.ok) {
+        setLastSyncError(`Sync error (HTTP ${res.status})`);
+        return false;
+      }
       const text = await res.text();
+      setLastSyncError('');
       if (!text.trim()) return true;
 
-      let latestStateMsg = null;
+      let latestState = null;
       const lines = text.split('\n').filter(Boolean);
       for (const line of lines) {
         const parsed = parseNtfyEnvelope(line);
@@ -218,25 +239,25 @@ export function JamProvider({ children }) {
           lastPollTsRef.current = outer.time;
         }
         if (msg.type === 'state' && msg.senderId !== peerIdRef.current && msg.track?.id) {
-          if (!latestStateMsg || (msg.updatedAt || 0) >= (latestStateMsg.updatedAt || 0)) {
-            latestStateMsg = msg;
+          if (!latestState || (outer.time || 0) >= (latestState.serverTimeSec || 0)) {
+            latestState = { msg, serverTimeSec: outer.time || 0 };
           }
-          // Track event ID & member presence without spamming loadAndPlay
           rememberEvent(msg.eventId);
           setMembers((prev) => ({
             ...prev,
             [msg.senderId]: { name: msg.senderName || 'Friend', lastSeen: Date.now() },
           }));
         } else {
-          handleParsedMessage(msg, { isReplay: applyLatestState && since === '30m' });
+          handleParsedMessage(msg, { isReplay: applyLatestState && since === '30m', serverTimeSec: outer.time || 0 });
         }
       }
 
-      if (applyLatestState && latestStateMsg) {
-        applyRemoteState(latestStateMsg);
+      if (applyLatestState && latestState) {
+        applyRemoteState(latestState.msg, latestState.serverTimeSec);
       }
       return true;
     } catch {
+      setLastSyncError('Network error — check internet');
       return false;
     }
   }, [applyRemoteState, handleParsedMessage, rememberEvent]);
@@ -273,6 +294,8 @@ export function JamProvider({ children }) {
           return;
         }
         setStatus('live');
+        setTransport('ws');
+        setLastSyncError('');
       };
 
       ws.onmessage = (ev) => {
@@ -281,7 +304,7 @@ export function JamProvider({ children }) {
         if (parsed.outer.time && parsed.outer.time > lastPollTsRef.current) {
           lastPollTsRef.current = parsed.outer.time;
         }
-        handleParsedMessage(parsed.msg, { isReplay: false });
+        handleParsedMessage(parsed.msg, { isReplay: false, serverTimeSec: parsed.outer.time || 0 });
       };
 
       ws.onerror = () => {
@@ -291,7 +314,8 @@ export function JamProvider({ children }) {
       ws.onclose = () => {
         wsRef.current = null;
         if (activeCodeRef.current === code) {
-          reconnectTimerRef.current = window.setTimeout(() => openWebSocket(code), 2500);
+          setTransport('poll');
+          reconnectTimerRef.current = window.setTimeout(() => openWebSocket(code), 3000);
         }
       };
     } catch {
@@ -308,25 +332,30 @@ export function JamProvider({ children }) {
 
     cleanupTransport();
     seenEventsRef.current.clear();
-    lastPollTsRef.current = Math.floor(Date.now() / 1000) - 2;
+    lastPollTsRef.current = 0; // Never trust local phone clock for server since= filter!
     activeCodeRef.current = clean;
     setRoomCode(clean);
     setStatus('connecting');
+    setTransport('idle');
+    setLastSyncError('');
     setMembers({ [peerIdRef.current]: { name: latestRef.current.myName, lastSeen: Date.now() } });
 
-    // 1. Open real-time WebSocket immediately (low-latency push, works great in Android WebView!)
+    // 1. Open real-time WebSocket immediately (1 connection, zero polling load!)
     openWebSocket(clean);
 
-    // 2. Fallback polling ONLY when WebSocket isn't open (covers flaky Jio/Airtel/proxy Wi-Fi)
+    // 2. Gentle 12s fallback poll ONLY when WebSocket isn't open (avoids HTTP 429 on shared phone IP!)
     pollTimerRef.current = window.setInterval(() => {
       if (activeCodeRef.current !== clean) return;
       const wsOpen = wsRef.current && wsRef.current.readyState === WebSocket.OPEN;
       if (wsOpen) return;
       const sinceVal = lastPollTsRef.current > 0 ? String(lastPollTsRef.current) : '2m';
       fetchSnapshot(clean, { since: sinceVal, applyLatestState: true }).then((ok) => {
-        if (ok && activeCodeRef.current === clean) setStatus('live');
+        if (ok && activeCodeRef.current === clean) {
+          setStatus('live');
+          setTransport('poll');
+        }
       });
-    }, 3500);
+    }, 12000);
 
     // 3. Immediate handshake
     if (asHost) {
@@ -372,6 +401,8 @@ export function JamProvider({ children }) {
     cleanupTransport();
     setRoomCode('');
     setStatus('idle');
+    setTransport('idle');
+    setLastSyncError('');
     setMembers({});
     lastStateKeyRef.current = '';
     showToast('Left Jam room', 'info');
@@ -457,6 +488,9 @@ export function JamProvider({ children }) {
     roomCode,
     isInJam: Boolean(roomCode),
     status,
+    transport,
+    lastSyncError,
+    lastEventTime,
     memberList,
     memberCount: memberList.length,
     reactions,
@@ -470,7 +504,7 @@ export function JamProvider({ children }) {
     requestSync,
     shareUrl: roomCode ? `${window.location.origin}/?jam=${roomCode}` : '',
   }), [
-    roomCode, status, memberList, reactions, jamModalOpen,
+    roomCode, status, transport, lastSyncError, lastEventTime, memberList, reactions, jamModalOpen,
     openJamModal, closeJamModal, createRoom, joinRoom, leaveRoom,
     sendReaction, requestSync,
   ]);

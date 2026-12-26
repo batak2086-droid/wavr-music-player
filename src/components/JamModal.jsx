@@ -8,7 +8,7 @@ const EMOJIS = ['🔥', '❤️', '✨', '😭', '🎉', '👑'];
 
 export function JamModal() {
   const {
-    roomCode, isInJam, status, memberList, memberCount,
+    roomCode, isInJam, status, transport, lastSyncError, memberList, memberCount,
     jamModalOpen, closeJamModal, createRoom, joinRoom,
     leaveRoom, sendReaction, requestSync, shareUrl,
   } = useJam();
@@ -45,7 +45,10 @@ export function JamModal() {
 
   const handleJoin = (e) => {
     e.preventDefault();
-    const ok = joinRoom(codeInput);
+    // Allow pasting full invite link OR dashed code like W4V-8R2
+    const urlMatch = codeInput.match(/[?&]jam=([A-Za-z0-9]{6})/i);
+    const target = urlMatch ? urlMatch[1] : codeInput;
+    const ok = joinRoom(target);
     if (ok) setCodeInput('');
   };
 
@@ -86,10 +89,9 @@ export function JamModal() {
               <input
                 type="text"
                 className="form-input jam-code-input"
-                placeholder="Enter 6-letter code"
+                placeholder="Paste code or invite link"
                 value={codeInput}
-                maxLength={7}
-                onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
+                onChange={(e) => setCodeInput(e.target.value.trim().toUpperCase())}
               />
               <button type="submit" className="primary-btn green" style={{ padding: '10px 18px', whiteSpace: 'nowrap' }}>
                 Join
@@ -105,8 +107,19 @@ export function JamModal() {
             <div className="jam-code-box">
               <div className="jam-live-chip">
                 <span className="jam-live-dot" />
-                <span>{status === 'live' ? 'LIVE ROOM' : 'CONNECTING'}</span>
+                <span>
+                  {status === 'live'
+                    ? transport === 'ws'
+                      ? 'LIVE • REALTIME WS'
+                      : 'LIVE • SYNC ACTIVE'
+                    : 'CONNECTING…'}
+                </span>
               </div>
+              {lastSyncError && (
+                <div style={{ fontSize: 11.5, color: '#ff8a95', fontWeight: 700 }}>
+                  {lastSyncError}
+                </div>
+              )}
               <div className="jam-code-text">{formattedCode}</div>
               {currentTrack && (
                 <div className="jam-now-playing">
