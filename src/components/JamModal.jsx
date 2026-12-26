@@ -109,9 +109,7 @@ export function JamModal() {
                 <span className="jam-live-dot" />
                 <span>
                   {status === 'live'
-                    ? transport === 'ws'
-                      ? 'LIVE • REALTIME WS'
-                      : 'LIVE • SYNC ACTIVE'
+                    ? 'LIVE • REALTIME SYNC'
                     : 'CONNECTING…'}
                 </span>
               </div>

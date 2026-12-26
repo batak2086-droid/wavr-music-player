@@ -3,6 +3,7 @@ import { usePlayer } from './PlayerContext';
 import { useLibrary } from './LibraryContext';
 import { useAuth } from './AuthContext';
 import { triggerHaptic } from '../utils/platform';
+import { createMqttClient } from '../utils/mqttWs';
 
 const JamContext = createContext(null);
 
@@ -20,8 +21,8 @@ function normalizeCode(raw = '') {
   return String(raw).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 }
 
-function topicFor(code) {
-  return `wavr-jam-v2-${code.toLowerCase()}`;
+function baseTopic(code) {
+  return `wavr/jam/v3/${code.toLowerCase()}`;
 }
 
 function packTrack(t) {
@@ -40,19 +41,6 @@ function packTrack(t) {
   };
 }
 
-function parseNtfyEnvelope(rawLine) {
-  if (!rawLine) return null;
-  try {
-    const outer = JSON.parse(rawLine);
-    if (!outer || outer.event !== 'message' || !outer.message) return null;
-    const msg = typeof outer.message === 'string' ? JSON.parse(outer.message) : outer.message;
-    if (!msg || !msg.eventId) return null;
-    return { outer, msg };
-  } catch {
-    return null;
-  }
-}
-
 export function JamProvider({ children }) {
   const { currentTrack, isPlaying, currentTime, syncPlaybackFromRemote } = usePlayer();
   const { showToast } = useLibrary();
@@ -60,23 +48,21 @@ export function JamProvider({ children }) {
 
   const [roomCode, setRoomCode] = useState('');
   const [status, setStatus] = useState('idle'); // idle | connecting | live | error
+  const [transport, setTransport] = useState('idle'); // idle | ws | error
+  const [lastSyncError, setLastSyncError] = useState('');
+  const [lastEventTime, setLastEventTime] = useState(0);
   const [members, setMembers] = useState({}); // peerId -> { name, lastSeen }
   const [reactions, setReactions] = useState([]); // [{ id, emoji, name, x }]
   const [jamModalOpen, setJamModalOpen] = useState(false);
-  const [transport, setTransport] = useState('idle'); // idle | ws | poll | error
-  const [lastSyncError, setLastSyncError] = useState('');
-  const [lastEventTime, setLastEventTime] = useState(0);
 
-  const peerIdRef = useRef(`p_${Math.random().toString(36).slice(2, 9)}`);
-  const wsRef = useRef(null);
-  const reconnectTimerRef = useRef(null);
-  const pollTimerRef = useRef(null);
+  const peerIdRef = useRef(`wavr_${Math.random().toString(36).slice(2, 10)}`);
+  const clientRef = useRef(null);
   const activeCodeRef = useRef('');
+  const asHostRef = useRef(false);
   const seenEventsRef = useRef(new Set());
   const suppressBroadcastUntilRef = useRef(0);
   const lastStateKeyRef = useRef('');
   const lastTimeRef = useRef(0);
-  const lastPollTsRef = useRef(0);
   const latestRef = useRef({});
   const myName = (user?.displayName || user?.email?.split('@')[0] || 'Listener').slice(0, 18);
 
@@ -94,16 +80,16 @@ export function JamProvider({ children }) {
     if (!id) return false;
     if (seenEventsRef.current.has(id)) return false;
     seenEventsRef.current.add(id);
-    if (seenEventsRef.current.size > 200) {
+    if (seenEventsRef.current.size > 240) {
       const first = seenEventsRef.current.values().next().value;
       seenEventsRef.current.delete(first);
     }
     return true;
   }, []);
 
-  const publish = useCallback(async (code, payload) => {
-    const clean = normalizeCode(code);
-    if (clean.length !== 6) return false;
+  const sendPacket = useCallback((code, channel, payload, retain = false) => {
+    const client = clientRef.current;
+    if (!client || !client.isConnected() || !code) return false;
     const msg = {
       ...payload,
       eventId: `${peerIdRef.current}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -112,28 +98,8 @@ export function JamProvider({ children }) {
       updatedAt: Date.now(),
     };
     rememberEvent(msg.eventId);
-    try {
-      const res = await fetch(`https://ntfy.sh/${topicFor(clean)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-        body: JSON.stringify(msg),
-      });
-      if (res.status === 429) {
-        setLastSyncError('Rate limited (429) — wait a moment');
-        showToast('Jam sync busy — wait a few seconds', 'error');
-        return false;
-      }
-      if (!res.ok) {
-        setLastSyncError(`Send failed (HTTP ${res.status})`);
-        return false;
-      }
-      setLastSyncError('');
-      return true;
-    } catch (err) {
-      setLastSyncError('Network error — check internet');
-      return false;
-    }
-  }, [rememberEvent, showToast]);
+    return client.publish(`${baseTopic(code)}/${channel}`, JSON.stringify(msg), retain);
+  }, [rememberEvent]);
 
   const spawnReaction = useCallback((emoji, name = '') => {
     const id = `r_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -144,27 +110,38 @@ export function JamProvider({ children }) {
     }, 2600);
   }, []);
 
-  const applyRemoteState = useCallback((msg, serverTimeSec = 0) => {
-    if (!msg?.track?.id) return;
-    const nowSec = serverTimeSec > 0 ? serverTimeSec : Date.now() / 1000;
-    const sentSec = serverTimeSec > 0 ? serverTimeSec : (msg.updatedAt || Date.now()) / 1000;
-    const ageSec = Math.max(0, Math.min(1800, nowSec - sentSec));
-    const livePos = (Number(msg.position) || 0) + (msg.isPlaying ? ageSec : 0);
-    suppressBroadcastUntilRef.current = Date.now() + 2600;
-    lastStateKeyRef.current = `${msg.track.id}:${msg.isPlaying ? 1 : 0}`;
-    lastTimeRef.current = livePos;
-    setLastEventTime(Date.now());
-    latestRef.current.syncPlaybackFromRemote?.({
-      track: msg.track,
-      isPlaying: Boolean(msg.isPlaying),
-      position: livePos,
-    });
-  }, []);
+  const publishCurrentState = useCallback((code) => {
+    const st = latestRef.current;
+    if (!code || !st.currentTrack) return false;
+    const ok = sendPacket(
+      code,
+      'state',
+      {
+        type: 'state',
+        track: packTrack(st.currentTrack),
+        isPlaying: st.isPlaying,
+        position: st.currentTime || 0,
+      },
+      true // Retained so newcomers get the exact current song instantly!
+    );
+    if (ok) {
+      lastStateKeyRef.current = `${st.currentTrack.id}:${st.isPlaying ? 1 : 0}`;
+      lastTimeRef.current = st.currentTime || 0;
+    }
+    return ok;
+  }, [sendPacket]);
 
-  const handleParsedMessage = useCallback((msg, { isReplay = false, serverTimeSec = 0 } = {}) => {
-    if (!msg || !rememberEvent(msg.eventId)) return;
+  const handleMessage = useCallback((topic, rawMessage, retained) => {
+    if (!rawMessage) return;
+    let msg;
+    try {
+      msg = JSON.parse(rawMessage);
+    } catch {
+      return;
+    }
+    if (!msg || !msg.eventId || !rememberEvent(msg.eventId)) return;
 
-    // Presence tracking for other peers
+    // Presence tracking
     if (msg.senderId && msg.senderId !== peerIdRef.current) {
       if (msg.type === 'leave') {
         setMembers((prev) => {
@@ -183,204 +160,93 @@ export function JamProvider({ children }) {
 
     if (msg.senderId === peerIdRef.current) return;
 
-    if (msg.type === 'react' && msg.emoji && !isReplay) {
+    const code = activeCodeRef.current;
+
+    if (msg.type === 'react' && msg.emoji && !retained) {
       spawnReaction(msg.emoji, msg.senderName || '');
       return;
     }
 
-    if ((msg.type === 'join' || msg.type === 'sync_req') && !isReplay) {
+    if (msg.type === 'join' || msg.type === 'sync_req') {
       if (msg.type === 'join') {
         showToast(`${msg.senderName || 'A friend'} joined the Jam`, 'success');
       }
-      const st = latestRef.current;
-      if (activeCodeRef.current && st.currentTrack) {
-        publish(activeCodeRef.current, {
-          type: 'state',
-          track: packTrack(st.currentTrack),
-          isPlaying: st.isPlaying,
-          position: st.currentTime || 0,
-        });
+      if (code && latestRef.current.currentTrack) {
+        publishCurrentState(code);
       }
       return;
     }
 
-    if (msg.type === 'state' && !isReplay) {
-      applyRemoteState(msg, serverTimeSec);
-    }
-  }, [applyRemoteState, publish, rememberEvent, showToast, spawnReaction]);
-
-  // Fetch NDJSON snapshot from ntfy (picks ONLY the single latest state event — zero AbortError!)
-  const fetchSnapshot = useCallback(async (code, { since = '30m', applyLatestState = true } = {}) => {
-    const clean = normalizeCode(code);
-    if (clean.length !== 6) return false;
-    try {
-      const res = await fetch(`https://ntfy.sh/${topicFor(clean)}/json?since=${encodeURIComponent(since)}&poll=1`, {
-        cache: 'no-store',
+    if (msg.type === 'state' && msg.track?.id) {
+      // Ignore very old retained state (>30 min)
+      const ageSec = Math.max(0, (Date.now() - (msg.updatedAt || Date.now())) / 1000);
+      if (ageSec > 1800) return;
+      const livePos = (Number(msg.position) || 0) + (msg.isPlaying ? Math.min(ageSec, 600) : 0);
+      suppressBroadcastUntilRef.current = Date.now() + 2600;
+      lastStateKeyRef.current = `${msg.track.id}:${msg.isPlaying ? 1 : 0}`;
+      lastTimeRef.current = livePos;
+      latestRef.current.syncPlaybackFromRemote?.({
+        track: msg.track,
+        isPlaying: Boolean(msg.isPlaying),
+        position: livePos,
       });
-      if (res.status === 429) {
-        setLastSyncError('Rate limited (429) — wait a moment');
-        return false;
-      }
-      if (!res.ok) {
-        setLastSyncError(`Sync error (HTTP ${res.status})`);
-        return false;
-      }
-      const text = await res.text();
-      setLastSyncError('');
-      if (!text.trim()) return true;
-
-      let latestState = null;
-      const lines = text.split('\n').filter(Boolean);
-      for (const line of lines) {
-        const parsed = parseNtfyEnvelope(line);
-        if (!parsed) continue;
-        const { outer, msg } = parsed;
-        if (outer.time && outer.time > lastPollTsRef.current) {
-          lastPollTsRef.current = outer.time;
-        }
-        if (msg.type === 'state' && msg.senderId !== peerIdRef.current && msg.track?.id) {
-          if (!latestState || (outer.time || 0) >= (latestState.serverTimeSec || 0)) {
-            latestState = { msg, serverTimeSec: outer.time || 0 };
-          }
-          rememberEvent(msg.eventId);
-          setMembers((prev) => ({
-            ...prev,
-            [msg.senderId]: { name: msg.senderName || 'Friend', lastSeen: Date.now() },
-          }));
-        } else {
-          handleParsedMessage(msg, { isReplay: applyLatestState && since === '30m', serverTimeSec: outer.time || 0 });
-        }
-      }
-
-      if (applyLatestState && latestState) {
-        applyRemoteState(latestState.msg, latestState.serverTimeSec);
-      }
-      return true;
-    } catch {
-      setLastSyncError('Network error — check internet');
-      return false;
     }
-  }, [applyRemoteState, handleParsedMessage, rememberEvent]);
+  }, [publishCurrentState, rememberEvent, showToast, spawnReaction]);
 
-  const cleanupTransport = useCallback(() => {
-    if (reconnectTimerRef.current) {
-      window.clearTimeout(reconnectTimerRef.current);
-      reconnectTimerRef.current = null;
-    }
-    if (pollTimerRef.current) {
-      window.clearInterval(pollTimerRef.current);
-      pollTimerRef.current = null;
-    }
-    if (wsRef.current) {
-      try {
-        wsRef.current.onclose = null;
-        wsRef.current.close();
-      } catch {
-        // Ignore
-      }
-      wsRef.current = null;
+  const cleanup = useCallback(() => {
+    if (clientRef.current) {
+      clientRef.current.close();
+      clientRef.current = null;
     }
   }, []);
 
-  const openWebSocket = useCallback((code) => {
-    if (activeCodeRef.current !== code) return;
-    try {
-      const ws = new WebSocket(`wss://ntfy.sh/${topicFor(code)}/ws`);
-      wsRef.current = ws;
-
-      ws.onopen = () => {
-        if (activeCodeRef.current !== code) {
-          ws.close();
-          return;
-        }
-        setStatus('live');
-        setTransport('ws');
-        setLastSyncError('');
-      };
-
-      ws.onmessage = (ev) => {
-        const parsed = parseNtfyEnvelope(ev?.data);
-        if (!parsed) return;
-        if (parsed.outer.time && parsed.outer.time > lastPollTsRef.current) {
-          lastPollTsRef.current = parsed.outer.time;
-        }
-        handleParsedMessage(parsed.msg, { isReplay: false, serverTimeSec: parsed.outer.time || 0 });
-      };
-
-      ws.onerror = () => {
-        // Poll fallback keeps sync running seamlessly; close triggers reconnect
-      };
-
-      ws.onclose = () => {
-        wsRef.current = null;
-        if (activeCodeRef.current === code) {
-          setTransport('poll');
-          reconnectTimerRef.current = window.setTimeout(() => openWebSocket(code), 3000);
-        }
-      };
-    } catch {
-      wsRef.current = null;
-    }
-  }, [handleParsedMessage]);
-
-  const connectToRoom = useCallback(async (code, asHost = false) => {
+  const connectToRoom = useCallback((code, asHost = false) => {
     const clean = normalizeCode(code);
     if (clean.length !== 6) {
       showToast('Enter a valid 6-letter Jam code', 'error');
       return false;
     }
 
-    cleanupTransport();
+    cleanup();
     seenEventsRef.current.clear();
-    lastPollTsRef.current = 0; // Never trust local phone clock for server since= filter!
     activeCodeRef.current = clean;
+    asHostRef.current = asHost;
     setRoomCode(clean);
     setStatus('connecting');
     setTransport('idle');
     setLastSyncError('');
     setMembers({ [peerIdRef.current]: { name: latestRef.current.myName, lastSeen: Date.now() } });
 
-    // 1. Open real-time WebSocket immediately (1 connection, zero polling load!)
-    openWebSocket(clean);
-
-    // 2. Gentle 12s fallback poll ONLY when WebSocket isn't open (avoids HTTP 429 on shared phone IP!)
-    pollTimerRef.current = window.setInterval(() => {
-      if (activeCodeRef.current !== clean) return;
-      const wsOpen = wsRef.current && wsRef.current.readyState === WebSocket.OPEN;
-      if (wsOpen) return;
-      const sinceVal = lastPollTsRef.current > 0 ? String(lastPollTsRef.current) : '2m';
-      fetchSnapshot(clean, { since: sinceVal, applyLatestState: true }).then((ok) => {
-        if (ok && activeCodeRef.current === clean) {
-          setStatus('live');
-          setTransport('poll');
+    const rootTopic = baseTopic(clean);
+    const client = createMqttClient({
+      clientId: `${peerIdRef.current}_${Date.now().toString(36)}`,
+      onStatusChange: (nextStatus) => {
+        if (activeCodeRef.current !== clean) return;
+        setStatus(nextStatus);
+        setTransport(nextStatus === 'live' ? 'ws' : 'idle');
+        if (nextStatus === 'live') setLastSyncError('');
+      },
+      onConnect: () => {
+        if (activeCodeRef.current !== clean) return;
+        if (asHostRef.current) {
+          publishCurrentState(clean);
+          showToast(`Jam room ${clean} is live!`, 'success');
+        } else {
+          sendPacket(clean, 'events', { type: 'join' }, false);
+          sendPacket(clean, 'events', { type: 'sync_req' }, false);
+          showToast(`Joined Jam ${clean}`, 'success');
         }
-      });
-    }, 12000);
+        // Only show host toast once on initial connect
+        asHostRef.current = false;
+      },
+      onMessage: handleMessage,
+    });
 
-    // 3. Immediate handshake
-    if (asHost) {
-      const st = latestRef.current;
-      if (st.currentTrack) {
-        await publish(clean, {
-          type: 'state',
-          track: packTrack(st.currentTrack),
-          isPlaying: st.isPlaying,
-          position: st.currentTime || 0,
-        });
-        lastStateKeyRef.current = `${st.currentTrack.id}:${st.isPlaying ? 1 : 0}`;
-      }
-      setStatus('live');
-      showToast(`Jam room ${clean} is live!`, 'success');
-    } else {
-      // Grab the latest song RIGHT NOW via poll snapshot (single clean load, zero AbortError!)
-      const ok = await fetchSnapshot(clean, { since: '30m', applyLatestState: true });
-      if (ok) setStatus('live');
-      await publish(clean, { type: 'join' });
-      await publish(clean, { type: 'sync_req' });
-      showToast(`Joined Jam ${clean}`, 'success');
-    }
+    client.subscribe(`${rootTopic}/state`);
+    client.subscribe(`${rootTopic}/events`);
+    clientRef.current = client;
     return true;
-  }, [cleanupTransport, fetchSnapshot, openWebSocket, publish, showToast]);
+  }, [cleanup, handleMessage, publishCurrentState, sendPacket, showToast]);
 
   const createRoom = useCallback(() => {
     triggerHaptic();
@@ -396,9 +262,9 @@ export function JamProvider({ children }) {
 
   const leaveRoom = useCallback(() => {
     const oldCode = activeCodeRef.current || roomCode;
+    if (oldCode) sendPacket(oldCode, 'events', { type: 'leave' }, false);
     activeCodeRef.current = '';
-    if (oldCode) publish(oldCode, { type: 'leave' });
-    cleanupTransport();
+    cleanup();
     setRoomCode('');
     setStatus('idle');
     setTransport('idle');
@@ -406,47 +272,44 @@ export function JamProvider({ children }) {
     setMembers({});
     lastStateKeyRef.current = '';
     showToast('Left Jam room', 'info');
-  }, [cleanupTransport, publish, roomCode, showToast]);
+  }, [cleanup, roomCode, sendPacket, showToast]);
 
   const sendReaction = useCallback((emoji) => {
     const code = activeCodeRef.current || roomCode;
     if (!code) return;
     triggerHaptic();
     spawnReaction(emoji, myName);
-    publish(code, { type: 'react', emoji });
-  }, [myName, publish, roomCode, spawnReaction]);
+    sendPacket(code, 'events', { type: 'react', emoji }, false);
+  }, [myName, roomCode, sendPacket, spawnReaction]);
 
-  const requestSync = useCallback(async () => {
+  const requestSync = useCallback(() => {
     const code = activeCodeRef.current || roomCode;
     if (!code) return;
     triggerHaptic();
-    showToast('Syncing with Jam…', 'info');
-    await fetchSnapshot(code, { since: '30m', applyLatestState: true });
-    await publish(code, { type: 'sync_req' });
-  }, [fetchSnapshot, publish, roomCode, showToast]);
+    const ok = sendPacket(code, 'events', { type: 'sync_req' }, false);
+    if (!ok) {
+      setLastSyncError('Reconnecting…');
+      showToast('Reconnecting to Jam…', 'info');
+    } else {
+      showToast('Syncing with Jam…', 'info');
+    }
+  }, [roomCode, sendPacket, showToast]);
 
-  // Auto-broadcast track change / play-pause / seek whenever inside a Jam (never gated on socket state!)
+  // Auto-broadcast track change / play-pause / seek in real time (<100ms!)
   useEffect(() => {
     const code = activeCodeRef.current || roomCode;
-    if (!code || !currentTrack) return;
+    if (!code || status !== 'live' || !currentTrack) return;
     if (Date.now() < suppressBroadcastUntilRef.current) return;
 
     const stateKey = `${currentTrack.id}:${isPlaying ? 1 : 0}`;
     const timeJump = Math.abs((currentTime || 0) - (lastTimeRef.current || 0));
 
     if (stateKey !== lastStateKeyRef.current || timeJump > 3.2) {
-      lastStateKeyRef.current = stateKey;
-      lastTimeRef.current = currentTime || 0;
-      publish(code, {
-        type: 'state',
-        track: packTrack(currentTrack),
-        isPlaying,
-        position: currentTime || 0,
-      });
+      publishCurrentState(code);
     } else {
       lastTimeRef.current = currentTime || 0;
     }
-  }, [roomCode, currentTrack, isPlaying, currentTime, publish]);
+  }, [roomCode, status, currentTrack, isPlaying, currentTime, publishCurrentState]);
 
   // Auto-join from share link ?jam=XXXXXX
   useEffect(() => {
@@ -467,8 +330,8 @@ export function JamProvider({ children }) {
 
   useEffect(() => () => {
     activeCodeRef.current = '';
-    cleanupTransport();
-  }, [cleanupTransport]);
+    cleanup();
+  }, [cleanup]);
 
   const memberList = useMemo(() => {
     const cutoff = Date.now() - 20 * 60 * 1000;
