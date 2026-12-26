@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { loadStore, saveStore } from '../utils/storage';
 import { useLibrary } from './LibraryContext';
-import { searchAllMusic } from '../api/musicApi';
+import { searchAllMusic, getAutoPlayTracks } from '../api/musicApi';
 
 const PlayerContext = createContext(null);
 
@@ -47,6 +47,10 @@ export function PlayerProvider({ children }) {
   const [mediaSessionEnabled, setMediaSessionEnabledState] = useState(() => loadStore('lock_screen_player', true));
   const [sleepEndTime, setSleepEndTime] = useState(null);
   const [sleepRemaining, setSleepRemaining] = useState(0);
+  const [autoPlayEnabled, setAutoPlayEnabledState] = useState(() => loadStore('autoplay_enabled', true));
+  const [autoPlayQueue, setAutoPlayQueue] = useState([]);
+  const [autoPlayLoading, setAutoPlayLoading] = useState(false);
+  const playedIdsRef = useRef(new Set());
 
   useEffect(() => saveStore('volume', volume), [volume]);
   useEffect(() => saveStore('shuffle', shuffle), [shuffle]);
@@ -54,6 +58,7 @@ export function PlayerProvider({ children }) {
   useEffect(() => saveStore('playback_rate', playbackRate), [playbackRate]);
   useEffect(() => saveStore('lyrics_offset', lyricsOffset), [lyricsOffset]);
   useEffect(() => saveStore('lock_screen_player', mediaSessionEnabled), [mediaSessionEnabled]);
+  useEffect(() => saveStore('autoplay_enabled', autoPlayEnabled), [autoPlayEnabled]);
 
   // Lazily create Audio element once
   if (!audioRef.current && typeof Audio !== 'undefined') {
@@ -81,6 +86,11 @@ export function PlayerProvider({ children }) {
     audio.load();
 
     recordRecentlyPlayed(track);
+    playedIdsRef.current.add(track.id);
+    if (playedIdsRef.current.size > 40) {
+      const first = playedIdsRef.current.values().next().value;
+      playedIdsRef.current.delete(first);
+    }
 
     if (autoPlay) {
       const p = audio.play();
@@ -169,9 +179,18 @@ export function PlayerProvider({ children }) {
       return;
     }
 
-    if (contextTracks.length === 0) {
-      setIsPlaying(false);
-      return;
+    if (contextTracks.length === 0 || contextIndex + 1 >= contextTracks.length) {
+      // Seamlessly continue with nature-matched AutoPlay songs!
+      if (autoPlayEnabled && autoPlayQueue.length > 0) {
+        const [apNext, ...apRest] = autoPlayQueue;
+        setAutoPlayQueue(apRest);
+        loadAndPlay(apNext, true);
+        return;
+      }
+      if (contextTracks.length === 0) {
+        setIsPlaying(false);
+        return;
+      }
     }
 
     let nextIdx = contextIndex + 1;
@@ -187,7 +206,7 @@ export function PlayerProvider({ children }) {
     }
     setContextIndex(nextIdx);
     loadAndPlay(contextTracks[nextIdx], true);
-  }, [contextIndex, contextTracks, currentTrack, loadAndPlay, queue, repeat]);
+  }, [autoPlayEnabled, autoPlayQueue, contextIndex, contextTracks, currentTrack, loadAndPlay, queue, repeat]);
 
   const prevTrack = useCallback(() => {
     const audio = audioRef.current;
@@ -286,6 +305,66 @@ export function PlayerProvider({ children }) {
     setQueue([]);
     showToast('Queue cleared');
   }, [showToast]);
+
+  const setAutoPlayEnabled = useCallback((enabled) => {
+    const next = Boolean(enabled);
+    setAutoPlayEnabledState(next);
+    showToast(next ? 'AutoPlay enabled — similar songs queued' : 'AutoPlay paused', next ? 'success' : 'info');
+  }, [showToast]);
+
+  const toggleAutoPlay = useCallback(() => {
+    setAutoPlayEnabledState((prev) => {
+      const next = !prev;
+      showToast(next ? '∞ AutoPlay ON — similar vibe songs next' : 'AutoPlay OFF', next ? 'success' : 'info');
+      return next;
+    });
+  }, [showToast]);
+
+  const playAutoPlayTrack = useCallback((index) => {
+    setAutoPlayQueue((prev) => {
+      const chosen = prev[index];
+      if (!chosen) return prev;
+      const rest = prev.filter((_, i) => i !== index);
+      setTimeout(() => loadAndPlay(chosen, true), 0);
+      return rest;
+    });
+  }, [loadAndPlay]);
+
+  const removeAutoPlayItem = useCallback((index) => {
+    setAutoPlayQueue((prev) => prev.filter((_, i) => i !== index));
+  }, []);
+
+  // Automatically fetch fresh similar-nature AutoPlay tracks whenever track changes or runs low!
+  useEffect(() => {
+    if (!autoPlayEnabled || !currentTrack) return;
+    if (autoPlayQueue.length >= 6 && playedIdsRef.current.has(currentTrack.id)) {
+      // Still remove currentTrack if it's inside autoPlayQueue
+      setAutoPlayQueue((prev) => prev.filter((t) => t.id !== currentTrack.id));
+      return;
+    }
+    let alive = true;
+    setAutoPlayLoading(true);
+    const exclude = new Set([
+      ...playedIdsRef.current,
+      currentTrack.id,
+      ...queue.map((t) => t.id),
+      ...autoPlayQueue.map((t) => t.id),
+    ]);
+    getAutoPlayTracks(currentTrack, exclude, 12)
+      .then((similar) => {
+        if (!alive) return;
+        setAutoPlayQueue((prev) => {
+          const seen = new Set(prev.map((t) => t.id));
+          const fresh = similar.filter((t) => t.id !== currentTrack.id && !seen.has(t.id));
+          return [...prev.filter((t) => t.id !== currentTrack.id), ...fresh].slice(0, 14);
+        });
+        setAutoPlayLoading(false);
+      })
+      .catch(() => {
+        if (alive) setAutoPlayLoading(false);
+      });
+    return () => { alive = false; };
+  }, [autoPlayEnabled, currentTrack?.id]);
 
   const setLyricsOffset = useCallback((val) => {
     setLyricsOffsetState(Math.max(-5, Math.min(5, Number(val) || 0)));
@@ -489,6 +568,13 @@ export function PlayerProvider({ children }) {
       sleepRemaining,
       setSleepTimer,
       startRadio,
+      autoPlayEnabled,
+      setAutoPlayEnabled,
+      toggleAutoPlay,
+      autoPlayQueue,
+      autoPlayLoading,
+      playAutoPlayTrack,
+      removeAutoPlayItem,
     }),
     [
       currentTrack, isPlaying, isLoading, errorMsg, currentTime, duration, buffered,
@@ -497,6 +583,8 @@ export function PlayerProvider({ children }) {
       setPlaybackRate, toggleShuffle, cycleRepeat, addToQueue, playNext, removeFromQueue,
       moveQueueItem, clearQueue, lyricsOffset, setLyricsOffset, mediaSessionEnabled,
       setMediaSessionEnabled, sleepRemaining, setSleepTimer, startRadio,
+      autoPlayEnabled, setAutoPlayEnabled, toggleAutoPlay, autoPlayQueue, autoPlayLoading,
+      playAutoPlayTrack, removeAutoPlayItem,
     ]
   );
 

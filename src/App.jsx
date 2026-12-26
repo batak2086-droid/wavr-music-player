@@ -17,6 +17,7 @@ import { ArtistPage } from './pages/ArtistPage';
 import { LyricsPage } from './pages/LyricsPage';
 import { LibraryPage } from './pages/LibraryPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { BrowsePage } from './pages/BrowsePage';
 
 function SpotifyApp() {
   const {
@@ -274,6 +275,14 @@ function SpotifyApp() {
 
           {route.view === 'settings' && (
             <SettingsPage onTintChange={setTintColor} />
+          )}
+
+          {route.view === 'browse' && (
+            <BrowsePage
+              onNavigate={navigate}
+              onOpenMenu={handleOpenMenu}
+              onTintChange={setTintColor}
+            />
           )}
         </div>
       </main>

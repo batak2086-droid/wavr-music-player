@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Heart, ChevronUp, ChevronDown, Trash2, Mic2 } from 'lucide-react';
+import { X, Heart, ChevronUp, ChevronDown, Trash2, Mic2, Infinity as InfinityIcon } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
 import { formatCount } from '../utils/format';
@@ -15,6 +15,7 @@ export function RightPanel({
 }) {
   const {
     currentTrack, isPlaying, queue, upNextFromContext, contextName,
+    autoPlayEnabled, toggleAutoPlay, autoPlayQueue, playAutoPlayTrack,
     playTrack, removeFromQueue, moveQueueItem, clearQueue,
   } = usePlayer();
   const { isLiked, toggleLike } = useLibrary();
@@ -228,6 +229,42 @@ export function RightPanel({
                         {t.title}
                       </div>
                       <div style={{ fontSize: 12, color: '#b3b3b3', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {t.artist}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {currentTrack && (
+              <div style={{ marginTop: 6 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, color: '#e3d5b8' }}>
+                    <InfinityIcon size={15} /> AutoPlay
+                  </span>
+                  <button
+                    className={`chip ${autoPlayEnabled ? 'active' : ''}`}
+                    style={{ padding: '3px 10px', fontSize: 11 }}
+                    onClick={toggleAutoPlay}
+                  >
+                    {autoPlayEnabled ? 'ON' : 'OFF'}
+                  </button>
+                </div>
+                {autoPlayEnabled && autoPlayQueue.slice(0, 8).map((t, i) => (
+                  <div
+                    key={`rap_${t.id}_${i}`}
+                    className="queue-item"
+                    onClick={() => playAutoPlayTrack(i)}
+                  >
+                    <div style={{ width: 38, height: 38, borderRadius: 6, overflow: 'hidden', flexShrink: 0 }}>
+                      <Artwork src={t.artworkSmall || t.artwork} alt={t.title} iconSize={14} />
+                    </div>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {t.title}
+                      </div>
+                      <div style={{ fontSize: 12, color: '#a6a095', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {t.artist}
                       </div>
                     </div>

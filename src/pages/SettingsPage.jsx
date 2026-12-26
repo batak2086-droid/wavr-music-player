@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   Search, Lock, RefreshCw, User, Users, Puzzle, Wifi, Smartphone,
   ChevronRight, Trash2, Moon, SlidersHorizontal, Keyboard, Download,
+  Infinity as InfinityIcon, HardDrive, Archive, Globe,
 } from 'lucide-react';
 import { useLibrary } from '../context/LibraryContext';
 import { usePlayer } from '../context/PlayerContext';
@@ -15,6 +16,7 @@ export function SettingsPage({ onTintChange }) {
     mediaSessionEnabled, setMediaSessionEnabled,
     lyricsOffset, setLyricsOffset,
     sleepRemaining, setSleepTimer,
+    autoPlayEnabled, setAutoPlayEnabled,
   } = usePlayer();
 
   const [query, setQuery] = useState('');
@@ -234,6 +236,27 @@ export function SettingsPage({ onTintChange }) {
           </button>
         )}
 
+        {matches('autoplay', 'playback', 'similar', 'radio', 'auto') && (
+          <div className="settings-row">
+            <div className="settings-row-left">
+              <InfinityIcon size={20} color="#e3d5b8" />
+              <div>
+                <div className="settings-row-title">AutoPlay Similar Music</div>
+                <div className="settings-row-sub">Automatically play matching mood & language songs next</div>
+              </div>
+            </div>
+            <button
+              className={`toggle-switch ${autoPlayEnabled ? 'on' : ''}`}
+              onClick={() => setAutoPlayEnabled(!autoPlayEnabled)}
+              role="switch"
+              aria-checked={autoPlayEnabled}
+              aria-label="Toggle AutoPlay"
+            >
+              <span className="toggle-knob" />
+            </button>
+          </div>
+        )}
+
         {matches('lyrics', 'offset', 'sync') && (
           <div className="settings-row">
             <div className="settings-row-left">
@@ -260,6 +283,52 @@ export function SettingsPage({ onTintChange }) {
 
       <div className="settings-group-label">CONTROLS & DATA</div>
       <div className="settings-card">
+        <button
+          className="settings-row"
+          onClick={() => {
+            try {
+              const data = JSON.stringify({ likedSongs, playlists, exportedAt: new Date().toISOString() }, null, 2);
+              const blob = new Blob([data], { type: 'application/json' });
+              const a = document.createElement('a');
+              a.href = URL.createObjectURL(blob);
+              a.download = 'wavr-backup.json';
+              a.click();
+              showToast('Library backup downloaded!', 'success');
+            } catch {
+              showToast('Could not export backup', 'error');
+            }
+          }}
+        >
+          <div className="settings-row-left">
+            <Archive size={20} />
+            <div>
+              <div className="settings-row-title">Backup Library</div>
+              <div className="settings-row-sub">Export your liked songs & playlists as JSON</div>
+            </div>
+          </div>
+          <ChevronRight size={18} color="#706b62" />
+        </button>
+
+        <div className="settings-row">
+          <div className="settings-row-left">
+            <HardDrive size={20} />
+            <div>
+              <div className="settings-row-title">Storage</div>
+              <div className="settings-row-sub">{likedSongs.length} liked songs • {playlists.length} playlists saved locally</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="settings-row">
+          <div className="settings-row-left">
+            <Globe size={20} />
+            <div>
+              <div className="settings-row-title">Language</div>
+              <div className="settings-row-sub">English • Hindi • Punjabi • Tamil • Telugu</div>
+            </div>
+          </div>
+        </div>
+
         <button className="settings-row" onClick={() => setShowShortcuts((v) => !v)}>
           <div className="settings-row-left">
             <Keyboard size={20} />

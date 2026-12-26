@@ -34,7 +34,7 @@ async function fetchSaavn(path, opts) {
   for (const base of SAAVN_MIRRORS) {
     try {
       const data = await fetchJson(`${base}${path}`, opts);
-      if (data && (data.success !== false)) return data;
+      if (data && data.success !== false) return data;
     } catch (err) {
       lastErr = err;
     }
@@ -77,29 +77,34 @@ function pickSaavnStreams(downloadUrl = []) {
   for (const d of downloadUrl) {
     if (d?.url && !urls.includes(d.url)) urls.push(d.url);
   }
-  return {
-    primary: urls[0] || '',
-    fallbacks: urls.slice(1),
-  };
+  return { primary: urls[0] || '', fallbacks: urls.slice(1) };
 }
 
 export const BROWSE_CATEGORIES = [
-  { id: 'bollywood', title: 'Bollywood', color: '#e13300', query: 'Bollywood Hits', source: 'saavn' },
-  { id: 'hindi', title: 'Hindi Hits', color: '#dc148c', query: 'Hindi Top 50', source: 'saavn' },
-  { id: 'punjabi', title: 'Punjabi', color: '#bc5900', query: 'Punjabi Hits', source: 'saavn' },
-  { id: 'desi-hiphop', title: 'Desi Hip-Hop', color: '#777777', query: 'Desi Hip Hop Hindi Rap', source: 'saavn' },
-  { id: 'romantic-hindi', title: 'Hindi Romantic', color: '#e8115b', query: 'Bollywood Romantic Songs', source: 'saavn' },
-  { id: 'tamil', title: 'Tamil Hits', color: '#006450', query: 'Tamil Top Hits', source: 'saavn' },
-  { id: 'telugu', title: 'Telugu Hits', color: '#8400e7', query: 'Telugu Top Hits', source: 'saavn' },
-  { id: 'old-classics', title: '90s & 2000s Hindi', color: '#a56752', query: '90s Bollywood Evergreen', source: 'saavn' },
-  { id: 'sufi-bhakti', title: 'Sufi & Devotional', color: '#477d95', query: 'Sufi Qawwali Hindi', source: 'saavn' },
-  { id: 'marathi', title: 'Marathi', color: '#148a08', query: 'Marathi Superhits', source: 'saavn' },
-  { id: 'pop', title: 'Global Pop', color: '#b02897', query: 'English Pop Hits', source: 'both', audiusGenre: 'Pop' },
-  { id: 'electronic', title: 'Electronic', color: '#0d73ec', query: 'electronic', source: 'audius', audiusGenre: 'Electronic' },
-  { id: 'lofi', title: 'Lo-Fi & Chill', color: '#1e3264', query: 'Hindi Lofi Chill', source: 'both', audiusGenre: 'Lo-Fi' },
-  { id: 'rock', title: 'Rock', color: '#e91429', query: 'Rock Hits', source: 'both', audiusGenre: 'Rock' },
-  { id: 'rnb', title: 'R&B & Soul', color: '#503750', query: 'r&b soul', source: 'audius', audiusGenre: 'R&B/Soul' },
-  { id: 'party', title: 'Indian Party', color: '#283ea3', query: 'Bollywood Dance Party', source: 'saavn' },
+  { id: 'chill', title: 'Chill', color: '#787266', query: 'Hindi Chill Acoustic', source: 'saavn' },
+  { id: 'commute', title: 'Commute', color: '#6b655c', query: 'Drive Road Trip Hindi', source: 'saavn' },
+  { id: 'energize', title: 'Energize', color: '#7c705d', query: 'Bollywood High Energy', source: 'saavn' },
+  { id: 'feel-good', title: 'Feel good', color: '#837966', query: 'Feel Good Hindi Songs', source: 'saavn' },
+  { id: 'focus', title: 'Focus', color: '#66635c', query: 'Instrumental Focus Lofi', source: 'both', audiusGenre: 'Ambient' },
+  { id: 'gaming', title: 'Gaming', color: '#5c5b59', query: 'Gaming Phonk EDM', source: 'both', audiusGenre: 'Electronic' },
+  { id: 'party', title: 'Party', color: '#786e60', query: 'Bollywood Dance Party', source: 'saavn' },
+  { id: 'romance', title: 'Romance', color: '#7c6b66', query: 'Bollywood Romantic Hits', source: 'saavn' },
+  { id: 'sad', title: 'Sad', color: '#5f5c57', query: 'Hindi Sad Heartbreak Songs', source: 'saavn' },
+  { id: 'sleep', title: 'Sleep', color: '#585c63', query: 'Soft Lofi Sleep Piano', source: 'both', audiusGenre: 'Ambient' },
+  { id: 'workout', title: 'Workout', color: '#6a655e', query: 'Gym Workout Punjabi Hindi', source: 'saavn' },
+  { id: 'bollywood', title: 'Bollywood', color: '#7b6552', query: 'Bollywood Top Hits', source: 'saavn' },
+  { id: 'bhojpuri', title: 'Bhojpuri', color: '#6e655a', query: 'Bhojpuri Superhit Songs', source: 'saavn' },
+  { id: 'carnatic', title: 'Carnatic classical', color: '#706356', query: 'Carnatic Classical', source: 'saavn' },
+  { id: 'classical', title: 'Classical', color: '#736c62', query: 'Classical Instrumental India', source: 'saavn' },
+  { id: 'electronic', title: 'Dance & electronic', color: '#5e6268', query: 'electronic', source: 'audius', audiusGenre: 'Electronic' },
+  { id: 'desi-hiphop', title: 'Desi hip-hop', color: '#5c5954', query: 'DIVINE Hindi Rap', source: 'saavn' },
+  { id: 'devotional', title: 'Devotional', color: '#7b6d58', query: 'Hanuman Chalisa Bhajan', source: 'saavn' },
+  { id: 'folk', title: 'Folk & acoustic', color: '#6a6357', query: 'Indian Folk Unplugged', source: 'saavn' },
+  { id: 'ghazal', title: 'Ghazal / Sufi', color: '#696058', query: 'Ghazal Sufi Qawwali', source: 'saavn' },
+  { id: 'gujarati', title: 'Gujarati', color: '#746b5c', query: 'Gujarati Superhits', source: 'saavn' },
+  { id: 'punjabi', title: 'Punjabi', color: '#786655', query: 'Punjabi Top Hits', source: 'saavn' },
+  { id: 'tamil', title: 'Tamil', color: '#636863', query: 'Tamil Top Hits Anirudh', source: 'saavn' },
+  { id: 'telugu', title: 'Telugu', color: '#6d6266', query: 'Telugu Top Hits', source: 'saavn' },
 ];
 
 export function normalizeSaavnSong(s) {
@@ -131,7 +136,7 @@ export function normalizeSaavnSong(s) {
     streamUrl: primary,
     fallbackStreamUrls: fallbacks,
     genre: lang,
-    language: s.language || 'hindi',
+    language: (s.language || 'hindi').toLowerCase(),
     playCount: Number(s.playCount) || 0,
     releaseDate: s.releaseDate || (s.year ? `${s.year}-01-01` : null),
     explicit: Boolean(s.explicitContent),
@@ -243,6 +248,7 @@ export function normalizeAudiusTrack(t) {
     streamUrl: directStream || apiStream,
     fallbackStreamUrls: fallbacks,
     genre: t.genre || 'Music',
+    language: 'english',
     playCount: Number(t.play_count) || 0,
     releaseDate: t.release_date || t.created_at || null,
     explicit: Boolean(t.parental_warning_type),
@@ -352,14 +358,12 @@ export async function getAudiusPlaylistDetail(playlistId) {
   return { ...pl, tracks, trackCount: tracks.length };
 }
 
-// Unified Collection Detail (handles JioSaavn Playlists, JioSaavn Albums, and Audius Playlists!)
 export async function getCollectionDetail(id, rawId) {
   if (id?.startsWith('saavn_pl:')) return getSaavnPlaylistDetail(rawId || id.split(':')[1]);
   if (id?.startsWith('saavn_al:')) return getSaavnAlbumDetail(rawId || id.split(':')[1]);
   return getAudiusPlaylistDetail(rawId || id.split(':')[1]);
 }
 
-// Unified Artist Detail (handles both JioSaavn & Audius artists!)
 export async function getArtistDetail(artistId) {
   if (!artistId) return null;
   const [source, rawId] = artistId.includes(':') ? artistId.split(':') : ['saavn', artistId];
@@ -387,7 +391,109 @@ export async function getArtistDetail(artistId) {
   return { artist, tracks, albums };
 }
 
-// Unified Search (Indian JioSaavn songs first + Global Audius full tracks!)
+// SMART NATURE-MATCHING AUTOPLAY ENGINE!
+// Detects mood/nature + language + artist & fetches DIVERSE similar-vibe songs
+function detectVibe(track) {
+  const hay = `${track?.title || ''} ${track?.album || ''} ${track?.mood || ''} ${track?.genre || ''}`.toLowerCase();
+  if (/sad|barsaat|dard|judai|bewafa|tanhai|roya|toot|broken|yaad|miss|alone|pain|nafrat|bairan|chhod/.test(hay)) {
+    return 'sad soulful';
+  }
+  if (/ishq|pyar|pyaar|mohabbat|dil|love|romantic|sanam|tujhe|tum|jaan|saans|tere|mera|alfaaz|sahiba|aarzu/.test(hay)) {
+    return 'romantic soulful';
+  }
+  if (/party|dance|dj|club|banger|nach|beat|remix|bass|swag|hook/.test(hay)) {
+    return 'party dance';
+  }
+  if (/rap|hip.?hop|trap|gang|drill|bars|freestyle/.test(hay)) {
+    return 'hip hop rap';
+  }
+  if (/lofi|lo-fi|chill|sleep|calm|acoustic|unplugged|rain|night/.test(hay)) {
+    return 'lofi chill acoustic';
+  }
+  if (/bhajan|chalisa|aarti|ram|shiv|krishna|devotional|mantra|sufi|qawwali|ghazal/.test(hay)) {
+    return 'sufi devotional';
+  }
+  return 'indie soulful hits';
+}
+
+export async function getAutoPlayTracks(seedTrack, excludeIds = new Set(), limit = 12) {
+  if (!seedTrack) return [];
+  const excluded = new Set(excludeIds);
+  excluded.add(seedTrack.id);
+
+  if (seedTrack.source === 'audius') {
+    const tracks = await getAudiusTrendingTracks({
+      genre: seedTrack.genre || '',
+      limit: limit + 10,
+      minDuration: 60,
+      maxDuration: 600,
+    }).catch(() => []);
+    return tracks.filter((t) => !excluded.has(t.id)).slice(0, limit);
+  }
+
+  const primaryArtist = (seedTrack.artist || '').split(',')[0].trim();
+  const lang = seedTrack.language || 'hindi';
+  const vibe = detectVibe(seedTrack);
+
+  // Run 3 diverse queries matching the song's exact nature + language!
+  const vibeQuery = `${lang} ${vibe}`.trim();
+  const artistSimilarQuery = `${primaryArtist} ${vibe.split(' ')[0]}`.trim();
+  const indieLangQuery =
+    lang === 'haryanvi' ? 'haryanvi sad romantic songs' :
+    lang === 'punjabi' ? 'punjabi soulful romantic songs' :
+    lang === 'tamil' ? 'tamil melody hits' :
+    lang === 'telugu' ? 'telugu melody hits' :
+    lang === 'bhojpuri' ? 'bhojpuri hit songs' :
+    'Anuv Jain Aditya Rikhari Darshan Raval indie hindi';
+
+  const [byArtistRes, byVibe, byPeer] = await Promise.all([
+    seedTrack.artistId?.startsWith('saavn:')
+      ? fetchSaavn(`/artists/${encodeURIComponent(seedTrack.artistId.split(':')[1])}?songCount=12`)
+          .then((r) => (r?.data?.topSongs || []).map(normalizeSaavnSong).filter(Boolean))
+          .catch(() => [])
+      : searchSaavnSongs(artistSimilarQuery, 8).catch(() => []),
+    searchSaavnSongs(vibeQuery, 16).catch(() => []),
+    searchSaavnSongs(indieLangQuery, 14).catch(() => []),
+  ]);
+
+  // Interleave so we get diverse artists of the SAME vibe/nature (max ~2 per artist in a row!)
+  const pool = [];
+  const seen = new Set(excluded);
+  const artistCounts = new Map();
+
+  const tryAdd = (t, maxPerArtist = 2) => {
+    if (!t || seen.has(t.id)) return false;
+    const key = (t.artist || '').split(',')[0].trim().toLowerCase();
+    const count = artistCounts.get(key) || 0;
+    if (count >= maxPerArtist) return false;
+    seen.add(t.id);
+    artistCounts.set(key, count + 1);
+    pool.push(t);
+    return true;
+  };
+
+  // First pick diverse peers & vibe tracks, sprinkle 1-2 from same artist
+  const maxLen = Math.max(byVibe.length, byPeer.length, byArtistRes.length);
+  for (let i = 0; i < maxLen && pool.length < limit; i++) {
+    if (byPeer[i]) tryAdd(byPeer[i], 1);
+    if (pool.length >= limit) break;
+    if (byVibe[i]) tryAdd(byVibe[i], 2);
+    if (pool.length >= limit) break;
+    if (i < 3 && byArtistRes[i]) tryAdd(byArtistRes[i], 2);
+  }
+
+  // Fallback pass without strict artist cap if still short
+  if (pool.length < limit) {
+    for (const t of [...byVibe, ...byPeer, ...byArtistRes]) {
+      if (pool.length >= limit) break;
+      tryAdd(t, 5);
+    }
+  }
+
+  return pool.slice(0, limit);
+}
+
+// Unified Search
 export async function searchAllMusic(query, { limit = 20 } = {}) {
   const q = query.trim();
   if (!q) return { tracks: [], artists: [], albums: [], playlists: [] };
@@ -424,47 +530,62 @@ export async function searchAllMusic(query, { limit = 20 } = {}) {
   };
 }
 
-// Home Feed rich with Indian Charts, Bollywood, Punjabi, South Indian, Desi Hip-Hop & Global Full Tracks
+// Ultra-rich Front Home Feed with diverse Albums, Playlists, Charts & Song Stacks!
 export async function getHomeFeed() {
   const [
     hindiTrending,
     indiaPlaylists,
+    partyPlaylists,
+    featuredRegional,
     punjabiHits,
     romanticHindi,
     southHits,
     desiHipHop,
+    featuredAlbums,
+    newAlbums,
     globalTrending,
+    indieHindiMixes,
   ] = await Promise.all([
-    searchSaavnSongs('Arijit Singh Trending Hindi', 12).catch(() => []),
-    searchSaavnPlaylists('India Superhits Top 50', 10).catch(() => []),
+    searchSaavnSongs('Arijit Singh Trending Hindi', 16).catch(() => []),
+    searchSaavnPlaylists('India Superhits Top 50', 8).catch(() => []),
+    searchSaavnPlaylists('90s Bollywood Dance Party', 8).catch(() => []),
+    searchSaavnPlaylists('Punjabi Hit Songs', 8).catch(() => []),
     searchSaavnSongs('Diljit Dosanjh Punjabi Hits', 12).catch(() => []),
     searchSaavnSongs('Shreya Ghoshal Romantic', 12).catch(() => []),
     searchSaavnSongs('Anirudh AR Rahman Hits', 12).catch(() => []),
     searchSaavnSongs('DIVINE Hindi Rap', 12).catch(() => []),
+    searchSaavnAlbums('Bollywood Superhits', 10).catch(() => []),
+    searchSaavnAlbums('Romantic Hits Hindi', 10).catch(() => []),
     getAudiusTrendingTracks({ limit: 12 }).catch(() => []),
+    searchSaavnSongs('Anuv Jain Aditya Rikhari Indie Hindi', 16).catch(() => []),
   ]);
 
   return {
     hindiTrending,
     indiaPlaylists,
+    partyPlaylists,
+    featuredRegional,
     punjabiHits,
     romanticHindi,
     southHits,
     desiHipHop,
+    featuredAlbums,
+    newAlbums,
     globalTrending,
+    indieHindiMixes,
   };
 }
 
 export async function getCategoryContent(category) {
   const tasks = [];
-
   if (category.source === 'saavn' || category.source === 'both') {
     tasks.push(
       searchSaavnSongs(category.query, 24).catch(() => []),
-      searchSaavnPlaylists(category.query, 8).catch(() => [])
+      searchSaavnPlaylists(category.query, 8).catch(() => []),
+      searchSaavnAlbums(category.query, 8).catch(() => [])
     );
   } else {
-    tasks.push(Promise.resolve([]), Promise.resolve([]));
+    tasks.push(Promise.resolve([]), Promise.resolve([]), Promise.resolve([]));
   }
 
   if (category.source === 'audius' || category.source === 'both') {
@@ -477,13 +598,14 @@ export async function getCategoryContent(category) {
     tasks.push(Promise.resolve([]));
   }
 
-  const [saavnTracks, saavnPlaylists, audiusTracks] = await Promise.all(tasks);
+  const [saavnTracks, saavnPlaylists, saavnAlbums, audiusTracks] = await Promise.all(tasks);
   const allTracks = [...saavnTracks, ...audiusTracks];
 
   return {
     tracks: allTracks.slice(0, 12),
     moreTracks: allTracks.slice(12),
     playlists: saavnPlaylists,
+    albums: saavnAlbums,
   };
 }
 

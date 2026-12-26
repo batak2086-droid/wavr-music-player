@@ -327,7 +327,7 @@ export function PlayerBar({
 
         <button
           className={`wavr-orb ${route.view === 'browse' ? 'active' : ''}`}
-          onClick={() => { triggerHaptic(); onNavigate({ view: 'search' }); }}
+          onClick={() => { triggerHaptic(); onNavigate({ view: 'browse' }); }}
           aria-label="Browse categories"
         >
           <LayoutGrid size={21} strokeWidth={2} />

@@ -15,7 +15,8 @@ export function SearchPage({
   onTintChange,
 }) {
   const { currentTrack, isPlaying, playTrack, togglePlay } = usePlayer();
-  const { recentSearches, addRecentSearch, removeRecentSearch } = useLibrary();
+  const { recentSearches, addRecentSearch, removeRecentSearch, likedSongs, playlists } = useLibrary();
+  const [searchScope, setSearchScope] = useState('catalog'); // catalog | library | artists
 
   const [results, setResults] = useState({ tracks: [], artists: [], albums: [], playlists: [] });
   const [loading, setLoading] = useState(false);
@@ -171,63 +172,115 @@ export function SearchPage({
   if (!trimmed) {
     return (
       <div className="page-pad ambient-content">
-        <div className="search-bar-wrap" style={{ maxWidth: '100%', marginBottom: 18, marginTop: 4 }}>
+        <div className="search-bar-wrap" style={{ maxWidth: '100%', marginBottom: 14, marginTop: 4 }}>
           <Search size={17} className="search-bar-icon" />
           <input
             type="text"
             className="search-bar-input"
-            placeholder="Search Hindi, Punjabi, global songs..."
+            placeholder="Artists, Songs, Lyrics and More"
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
             aria-label="Search songs, artists, albums, or playlists"
           />
         </div>
-        {recentSearches.length > 0 && (
-          <section className="section-block" style={{ marginTop: 10 }}>
-            <h2 className="section-title" style={{ marginBottom: 12 }}>Recent searches</h2>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {recentSearches.map((term) => (
-                <div
-                  key={term}
-                  className="chip"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', paddingRight: 8 }}
-                  onClick={() => onQueryChange(term)}
-                >
-                  <span>{term}</span>
+        <div className="wavr-segmented">
+          {[
+            { id: 'catalog', label: 'Catalog' },
+            { id: 'library', label: 'Library' },
+            { id: 'artists', label: 'Artists' },
+          ].map((s) => (
+            <button
+              key={s.id}
+              className={`wavr-seg-btn ${searchScope === s.id ? 'active' : ''}`}
+              onClick={() => setSearchScope(s.id)}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+        {searchScope === 'library' ? (
+          <section className="section-block">
+            <h2 className="section-title" style={{ marginBottom: 12 }}>Your Saved Songs</h2>
+            {likedSongs.length === 0 ? (
+              <div className="empty-state"><p>No liked songs yet. Tap the heart on any song to save it.</p></div>
+            ) : (
+              likedSongs.slice(0, 20).map((t, i) => (
+                <TrackRow
+                  key={t.id}
+                  track={t}
+                  index={i}
+                  list={likedSongs}
+                  contextName="Liked Songs"
+                  onOpenMenu={onOpenMenu}
+                  onNavigateArtist={(id) => onNavigate({ view: 'artist', id })}
+                />
+              ))
+            )}
+          </section>
+        ) : (
+          <>
+            {recentSearches.length > 0 && (
+              <section className="section-block" style={{ marginTop: 4 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                  <h2 className="section-title" style={{ margin: 0 }}>Recent searches</h2>
                   <button
-                    aria-label={`Remove ${term}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      removeRecentSearch(term);
-                    }}
-                    style={{ color: '#b3b3b3' }}
+                    style={{ color: '#e3d5b8', fontSize: 13, fontWeight: 700 }}
+                    onClick={() => recentSearches.forEach((t) => removeRecentSearch(t))}
                   >
-                    <X size={13} />
+                    Clear
                   </button>
                 </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        <section className="section-block" style={{ marginTop: 10 }}>
-          <h2 className="section-title" style={{ marginBottom: 16 }}>Browse all</h2>
-          <div className="category-grid">
-            {BROWSE_CATEGORIES.map((cat) => (
-              <button
-                key={cat.id}
-                className="category-card"
-                style={{ background: cat.color }}
-                onClick={() => openCategory(cat)}
-              >
-                <span style={{ position: 'relative', zIndex: 1 }}>{cat.title}</span>
-                <div className="category-card-deco">
-                  <Music2 size={28} color="rgba(255,255,255,0.85)" />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  {recentSearches.map((term) => (
+                    <div
+                      key={term}
+                      className="wavr-stack-row"
+                      style={{ padding: '8px 6px' }}
+                      onClick={() => onQueryChange(term)}
+                    >
+                      <div className="wavr-stack-thumb" style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Search size={18} color="#a6a095" />
+                      </div>
+                      <div className="wavr-stack-meta">
+                        <div className="wavr-stack-title">{term}</div>
+                        <div className="wavr-stack-sub">Recent search</div>
+                      </div>
+                      <button
+                        className="icon-btn"
+                        aria-label={`Remove ${term}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeRecentSearch(term);
+                        }}
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
+                  ))}
                 </div>
-              </button>
-            ))}
-          </div>
-        </section>
+              </section>
+            )}
+
+            <section className="section-block" style={{ marginTop: 10 }}>
+              <h2 className="section-title" style={{ marginBottom: 14 }}>Browse all</h2>
+              <div className="category-grid">
+                {BROWSE_CATEGORIES.slice(0, 12).map((cat) => (
+                  <button
+                    key={cat.id}
+                    className="category-card"
+                    style={{ background: cat.color }}
+                    onClick={() => openCategory(cat)}
+                  >
+                    <span style={{ position: 'relative', zIndex: 1 }}>{cat.title}</span>
+                    <div className="category-card-deco">
+                      <Music2 size={28} color="rgba(255,255,255,0.85)" />
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+          </>
+        )}
       </div>
     );
   }

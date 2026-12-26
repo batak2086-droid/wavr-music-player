@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import {
-  Home, Search, Library, Plus, Heart, Clock, ChevronRight, ChevronLeft, X, Download,
+  Home, Search, Library, Plus, Heart, Clock, ChevronRight, ChevronLeft, X, Download, LayoutGrid,
 } from 'lucide-react';
 import { useLibrary } from '../context/LibraryContext';
 import { usePlayer } from '../context/PlayerContext';
@@ -140,6 +140,14 @@ export function Sidebar({
         >
           <Search size={22} strokeWidth={route.view === 'search' ? 2.5 : 2} />
           <span>Search</span>
+        </button>
+
+        <button
+          className={`nav-item ${route.view === 'browse' ? 'active' : ''}`}
+          onClick={() => onNavigate({ view: 'browse' })}
+        >
+          <LayoutGrid size={22} strokeWidth={route.view === 'browse' ? 2.5 : 2} />
+          <span>Browse</span>
         </button>
       </div>
 
