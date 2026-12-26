@@ -21,6 +21,7 @@ import { BrowsePage } from './pages/BrowsePage';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AuthModal } from './components/AuthModal';
 import { NativeAuthScreen } from './components/NativeAuthScreen';
+import { SplashIntro } from './components/SplashIntro';
 import { useElasticBounce } from './utils/useElasticBounce';
 
 function SpotifyApp() {
@@ -574,6 +575,7 @@ export default function App() {
       <AuthProvider>
         <PlayerProvider>
           <SpotifyApp />
+          <SplashIntro />
         </PlayerProvider>
       </AuthProvider>
     </LibraryProvider>
