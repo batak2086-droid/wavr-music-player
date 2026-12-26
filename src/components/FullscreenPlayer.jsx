@@ -10,7 +10,7 @@ import { fetchSyncedLyrics } from '../api/musicApi';
 import { formatTime } from '../utils/format';
 import { Artwork } from './Artwork';
 
-export function FullscreenPlayer({ isOpen, onClose, onOpenMenu }) {
+export function FullscreenPlayer({ isOpen, mode = 'player', onModeChange, onClose, onOpenMenu }) {
   const {
     currentTrack, isPlaying, isLoading, currentTime, duration,
     volume, setVolume, lyricsOffset, contextName,
@@ -20,7 +20,10 @@ export function FullscreenPlayer({ isOpen, onClose, onOpenMenu }) {
   } = usePlayer();
   const { showToast } = useLibrary();
 
-  const [mode, setMode] = useState('player'); // player | lyrics | queue
+  const setMode = (next) => {
+    const value = typeof next === 'function' ? next(mode) : next;
+    onModeChange?.(value);
+  };
   const [lyricsData, setLyricsData] = useState({ loading: false, synced: [], plain: '', found: false });
   const activeLineRef = useRef(null);
 

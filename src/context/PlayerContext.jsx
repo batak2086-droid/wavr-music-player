@@ -525,32 +525,118 @@ export function PlayerProvider({ children }) {
     };
   }, [currentTrack, nextTrack, showToast]);
 
-  // OS MediaSession integration (Android lock screen / Bluetooth controls!)
+  // OS MediaSession integration (Chrome web + Lock Screen) AND Native Android Notification Bridge!
   useEffect(() => {
-    if (!mediaSessionEnabled || !('mediaSession' in navigator) || !currentTrack) return;
+    if (!mediaSessionEnabled || !currentTrack) {
+      try {
+        window.WavrNative?.clearMediaNotification?.();
+      } catch {
+        // Ignore
+      }
+      return;
+    }
+
+    // 1. Web MediaSession API (works in Android Chrome / desktop browsers)
+    if ('mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: currentTrack.title,
+          artist: currentTrack.artist,
+          album: currentTrack.album || 'wavr',
+          artwork: currentTrack.artwork
+            ? [
+                { src: currentTrack.artworkSmall || currentTrack.artwork, sizes: '150x150', type: 'image/jpeg' },
+                { src: currentTrack.artwork, sizes: '512x512', type: 'image/jpeg' },
+              ]
+            : [],
+        });
+        navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
+        navigator.mediaSession.setActionHandler('play', () => {
+          const a = audioRef.current;
+          if (a && a.paused) { a.play().catch(() => {}); setIsPlaying(true); }
+        });
+        navigator.mediaSession.setActionHandler('pause', () => {
+          const a = audioRef.current;
+          if (a && !a.paused) { a.pause(); setIsPlaying(false); }
+        });
+        navigator.mediaSession.setActionHandler('previoustrack', () => prevTrack());
+        navigator.mediaSession.setActionHandler('nexttrack', () => nextTrack(false));
+        navigator.mediaSession.setActionHandler('seekto', (e) => {
+          if (typeof e.seekTime === 'number') seek(e.seekTime);
+        });
+        navigator.mediaSession.setActionHandler('seekbackward', () => seek(Math.max(0, (audioRef.current?.currentTime || 0) - 10)));
+        navigator.mediaSession.setActionHandler('seekforward', () => seek((audioRef.current?.currentTime || 0) + 10));
+      } catch {
+        // Ignore unsupported handlers
+      }
+    }
+
+    // 2. Native Android Foreground Notification & MediaSession Bridge (wavr-v2.3.apk)
     try {
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: currentTrack.title,
-        artist: currentTrack.artist,
-        album: currentTrack.album || 'Spotify Web Player',
-        artwork: currentTrack.artwork
-          ? [
-              { src: currentTrack.artworkSmall || currentTrack.artwork, sizes: '150x150', type: 'image/jpeg' },
-              { src: currentTrack.artwork, sizes: '512x512', type: 'image/jpeg' },
-            ]
-          : [],
-      });
-      navigator.mediaSession.setActionHandler('play', () => togglePlay());
-      navigator.mediaSession.setActionHandler('pause', () => togglePlay());
-      navigator.mediaSession.setActionHandler('previoustrack', () => prevTrack());
-      navigator.mediaSession.setActionHandler('nexttrack', () => nextTrack(false));
-      navigator.mediaSession.setActionHandler('seekto', (e) => {
-        if (typeof e.seekTime === 'number') seek(e.seekTime);
+      if (window.WavrNative?.updateMediaState) {
+        window.WavrNative.updateMediaState(
+          String(currentTrack.title || 'wavr'),
+          String(currentTrack.artist || ''),
+          String(currentTrack.album || 'wavr'),
+          String(currentTrack.artwork || ''),
+          Boolean(isPlaying),
+          Number(duration) || 0,
+          Number(audioRef.current?.currentTime || currentTime) || 0
+        );
+      }
+    } catch {
+      // Ignore
+    }
+  }, [currentTrack, isPlaying, duration, mediaSessionEnabled, nextTrack, prevTrack, seek]);
+
+  // Keep MediaSession seekbar position in sync
+  useEffect(() => {
+    if (!mediaSessionEnabled || !currentTrack || !('mediaSession' in navigator)) return;
+    if (typeof navigator.mediaSession.setPositionState !== 'function') return;
+    if (!Number.isFinite(duration) || duration <= 0) return;
+    try {
+      navigator.mediaSession.setPositionState({
+        duration,
+        playbackRate: playbackRate || 1,
+        position: Math.min(Math.max(0, currentTime), duration),
       });
     } catch {
-      // Ignore unsupported handlers
+      // Ignore invalid position state
     }
-  }, [currentTrack, mediaSessionEnabled, nextTrack, prevTrack, seek, togglePlay]);
+  }, [currentTime, duration, playbackRate, mediaSessionEnabled, currentTrack]);
+
+  // Handle commands triggered from Android Notification Bar / Lock Screen / Headset!
+  useEffect(() => {
+    window.onWavrNativeAction = (action) => {
+      const a = audioRef.current;
+      switch (action) {
+        case 'play':
+          if (a && a.paused) { a.play().catch(() => {}); setIsPlaying(true); }
+          break;
+        case 'pause':
+          if (a && !a.paused) { a.pause(); setIsPlaying(false); }
+          break;
+        case 'toggle':
+          togglePlay();
+          break;
+        case 'next':
+          nextTrack(false);
+          break;
+        case 'prev':
+          prevTrack();
+          break;
+        case 'stop':
+          if (a) { a.pause(); setIsPlaying(false); }
+          try { window.WavrNative?.clearMediaNotification?.(); } catch {}
+          break;
+        default:
+          break;
+      }
+    };
+    return () => {
+      delete window.onWavrNativeAction;
+    };
+  }, [togglePlay, nextTrack, prevTrack]);
 
   const upNextFromContext = useMemo(() => {
     if (contextTracks.length === 0 || contextIndex < 0) return [];

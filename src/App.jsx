@@ -42,12 +42,119 @@ function SpotifyApp() {
   const [menuState, setMenuState] = useState(null);
   const [playlistModal, setPlaylistModal] = useState({ open: false, playlist: null, pendingTrack: null });
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
+  const [fullscreenMode, setFullscreenMode] = useState('player'); // player | lyrics | queue
   const [songInfoTrack, setSongInfoTrack] = useState(null);
 
   const mainScrollRef = useRef(null);
   const searchInputRef = useRef(null);
+  const historyRef = useRef(history);
+  const histIdxRef = useRef(histIdx);
+  const backStateRef = useRef({});
+  historyRef.current = history;
+  histIdxRef.current = histIdx;
+  backStateRef.current = {
+    menuState,
+    songInfoTrack,
+    playlistModalOpen: playlistModal.open,
+    fullscreenOpen,
+    fullscreenMode,
+  };
 
   useEffect(() => saveStore('right_panel', rightPanelMode), [rightPanelMode]);
+
+  // Seed a clean history state on initial load so Back stays inside wavr!
+  useEffect(() => {
+    try {
+      window.history.replaceState({ wavrRoot: true, depth: 0 }, '');
+    } catch {
+      // Ignore
+    }
+  }, []);
+
+  const pushGuard = useCallback((tag) => {
+    try {
+      window.history.pushState({ wavrTag: tag, ts: Date.now() }, '');
+    } catch {
+      // Ignore
+    }
+  }, []);
+
+  const openFullscreen = useCallback((initialMode = 'player') => {
+    setFullscreenMode(initialMode);
+    setFullscreenOpen(true);
+    pushGuard('fullscreen');
+  }, [pushGuard]);
+
+  const closeFullscreen = useCallback(() => {
+    setFullscreenOpen(false);
+    setFullscreenMode('player');
+  }, []);
+
+  const handleFullscreenModeChange = useCallback((nextMode) => {
+    if (nextMode !== 'player' && fullscreenMode === 'player') {
+      pushGuard('fs-sub');
+    }
+    setFullscreenMode(nextMode);
+  }, [fullscreenMode, pushGuard]);
+
+  const openMenu = useCallback((e, track, playlistId = null) => {
+    const x = e.clientX || (e.currentTarget?.getBoundingClientRect()?.right ?? 120);
+    const y = e.clientY || (e.currentTarget?.getBoundingClientRect()?.bottom ?? 120);
+    setMenuState({ track, x, y, playlistId });
+    pushGuard('menu');
+  }, [pushGuard]);
+
+  // Central smart step-by-step Back handler (used by browser Back, Android Back & native bridge!)
+  const handleSmartBack = useCallback(() => {
+    const st = backStateRef.current;
+    if (st.menuState) {
+      setMenuState(null);
+      return true;
+    }
+    if (st.songInfoTrack) {
+      setSongInfoTrack(null);
+      return true;
+    }
+    if (st.playlistModalOpen) {
+      setPlaylistModal({ open: false, playlist: null, pendingTrack: null });
+      return true;
+    }
+    if (st.fullscreenOpen) {
+      if (st.fullscreenMode !== 'player') {
+        setFullscreenMode('player');
+        return true;
+      }
+      setFullscreenOpen(false);
+      setFullscreenMode('player');
+      return true;
+    }
+    if (histIdxRef.current > 0) {
+      setHistIdx((i) => Math.max(0, i - 1));
+      if (mainScrollRef.current) mainScrollRef.current.scrollTop = 0;
+      return true;
+    }
+    return false;
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const handled = handleSmartBack();
+      if (handled) {
+        // Keep history guard alive when we still have UI/screens to pop
+        try {
+          window.history.pushState({ wavrGuard: true }, '');
+        } catch {
+          // Ignore
+        }
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    window.handleWavrBack = handleSmartBack;
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      delete window.handleWavrBack;
+    };
+  }, [handleSmartBack]);
 
   // Automatic Live-Sync check: whenever app returns to foreground (e.g. Android APK),
   // check if a newer JS bundle was deployed on Vercel and auto-reload immediately!
@@ -87,11 +194,12 @@ function SpotifyApp() {
       const trimmed = prev.slice(0, histIdx + 1);
       trimmed.push(nextRoute);
       setHistIdx(trimmed.length - 1);
+      pushGuard(`route:${nextRoute.view}`);
       return trimmed;
     });
     setMenuState(null);
     if (mainScrollRef.current) mainScrollRef.current.scrollTop = 0;
-  }, [histIdx]);
+  }, [histIdx, pushGuard]);
 
   const goBack = useCallback(() => {
     if (histIdx > 0) {
@@ -123,19 +231,17 @@ function SpotifyApp() {
     else navigate({ view: 'lyrics' });
   }, [goBack, navigate, route.view]);
 
-  const handleOpenMenu = useCallback((e, track, playlistId = null) => {
-    const x = e.clientX || (e.currentTarget?.getBoundingClientRect()?.right ?? 120);
-    const y = e.clientY || (e.currentTarget?.getBoundingClientRect()?.bottom ?? 120);
-    setMenuState({ track, x, y, playlistId });
-  }, []);
+  const handleOpenMenu = openMenu;
 
   const handleCreatePlaylistOpen = useCallback((pendingTrack = null) => {
     setPlaylistModal({ open: true, playlist: null, pendingTrack });
-  }, []);
+    pushGuard('modal');
+  }, [pushGuard]);
 
   const handleEditPlaylistOpen = useCallback((playlist) => {
     setPlaylistModal({ open: true, playlist, pendingTrack: null });
-  }, []);
+    pushGuard('modal');
+  }, [pushGuard]);
 
   const handleSavePlaylist = useCallback((data) => {
     if (playlistModal.playlist) {
@@ -329,7 +435,7 @@ function SpotifyApp() {
         rightPanelMode={rightPanelMode}
         onToggleRightPanel={handleToggleRightPanel}
         onToggleLyrics={handleToggleLyrics}
-        onOpenFullscreen={() => currentTrack && setFullscreenOpen(true)}
+        onOpenFullscreen={() => currentTrack && openFullscreen('player')}
         onNavigateArtist={(id) => navigate({ view: 'artist', id })}
         onNavigateAlbum={(id) => navigate({ view: 'api_playlist', id, rawId: id.split(':')[1] })}
         onNavigate={navigate}
@@ -342,7 +448,10 @@ function SpotifyApp() {
         onNavigateArtist={(id) => navigate({ view: 'artist', id })}
         onNavigateAlbum={(id) => navigate({ view: 'api_playlist', id, rawId: id.split(':')[1] })}
         onCreatePlaylist={(track) => handleCreatePlaylistOpen(track)}
-        onShowSongInfo={(track) => setSongInfoTrack(track)}
+        onShowSongInfo={(track) => {
+          setSongInfoTrack(track);
+          pushGuard('songinfo');
+        }}
       />
 
       <PlaylistModal
@@ -355,7 +464,9 @@ function SpotifyApp() {
 
       <FullscreenPlayer
         isOpen={fullscreenOpen}
-        onClose={() => setFullscreenOpen(false)}
+        mode={fullscreenMode}
+        onModeChange={handleFullscreenModeChange}
+        onClose={closeFullscreen}
         onOpenMenu={handleOpenMenu}
       />
 
