@@ -137,13 +137,16 @@ export function PlayerProvider({ children }) {
           if (err?.name === 'AbortError') return;
           setIsPlaying(false);
           setIsLoading(false);
+          if (err?.name === 'NotAllowedError') {
+            showToast('Synced! Tap Play once to start audio', 'info');
+          }
         });
       }
     } else {
       setIsPlaying(false);
       setIsLoading(false);
     }
-  }, [isMuted, playbackRate, recordRecentlyPlayed, volume]);
+  }, [isMuted, playbackRate, recordRecentlyPlayed, showToast, volume]);
 
   const playTrack = useCallback((track, list = null, name = '') => {
     if (!track) return;
@@ -314,8 +317,9 @@ export function PlayerProvider({ children }) {
 
       const applySeekWhenReady = () => {
         try {
-          if (targetTime > 0.5 && audio.duration > 0) {
-            audio.currentTime = Math.min(targetTime, Math.max(0, audio.duration - 0.5));
+          if (targetTime > 0.5) {
+            const maxPos = audio.duration > 0 ? Math.max(0, audio.duration - 0.5) : targetTime;
+            audio.currentTime = Math.min(targetTime, maxPos);
             setCurrentTime(audio.currentTime);
           }
         } catch {
@@ -324,7 +328,10 @@ export function PlayerProvider({ children }) {
       };
 
       if (audio.readyState >= 1) applySeekWhenReady();
-      else audio.addEventListener('loadedmetadata', applySeekWhenReady, { once: true });
+      else {
+        audio.addEventListener('loadedmetadata', applySeekWhenReady, { once: true });
+        audio.addEventListener('canplay', applySeekWhenReady, { once: true });
+      }
       return;
     }
 
@@ -339,12 +346,16 @@ export function PlayerProvider({ children }) {
     }
 
     if (shouldPlay && audio.paused) {
-      audio.play().then(() => setIsPlaying(true)).catch(() => {});
+      audio.play().then(() => setIsPlaying(true)).catch((err) => {
+        if (err?.name === 'NotAllowedError') {
+          showToast('Synced! Tap Play once to start audio', 'info');
+        }
+      });
     } else if (!shouldPlay && !audio.paused) {
       audio.pause();
       setIsPlaying(false);
     }
-  }, [currentTrack?.id, loadAndPlay]);
+  }, [currentTrack?.id, loadAndPlay, showToast]);
 
   const setVolume = useCallback((val) => {
     const v = Math.max(0, Math.min(1, Number(val)));
