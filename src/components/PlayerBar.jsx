@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import {
   Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1,
   Volume2, Volume1, VolumeX, Heart, Mic2, ListMusic, Maximize2,
-  PanelRight, Loader2, Home, Search, Compass, FastForward,
+  PanelRight, Loader2, Home, Search, FastForward,
 } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
@@ -57,18 +57,10 @@ export function PlayerBar({
     route.view === 'custom_playlist' ||
     route.view === 'api_playlist' ||
     route.view === 'recent';
-  const activeTabIdx =
-    route.view === 'browse'
-      ? 1
-      : isLibraryView
-      ? 2
-      : route.view === 'search'
-      ? 3
-      : 0;
+  const activeTabIdx = isLibraryView ? 1 : route.view === 'search' ? 2 : 0;
 
   const TAB_ROUTES = [
     { view: 'home' },
-    { view: 'browse' },
     { view: 'library' },
     { view: 'search' },
   ];
@@ -79,9 +71,9 @@ export function PlayerBar({
     const rect = el.getBoundingClientRect();
     const pad = 5;
     const innerW = Math.max(1, rect.width - pad * 2);
-    const slotW = innerW / 4;
+    const slotW = innerW / 3;
     const rel = (clientX - rect.left - pad - slotW / 2) / slotW;
-    return Math.max(0, Math.min(3, rel));
+    return Math.max(0, Math.min(2, rel));
   };
 
   const handleNavPointerDown = (e) => {
@@ -421,29 +413,20 @@ export function PlayerBar({
         <button
           type="button"
           className={`slide-tab-btn tab-mid ${visualRoundedIdx === 1 ? 'active' : ''}`}
-          onClick={() => { triggerHaptic(); onExpandDock?.(); onNavigate({ view: 'browse' }); }}
-          aria-label="Explore"
-        >
-          <Compass size={24} strokeWidth={2.1} />
-        </button>
-
-        <button
-          type="button"
-          className={`slide-tab-btn tab-mid ${visualRoundedIdx === 2 ? 'active' : ''}`}
           onClick={() => { triggerHaptic(); onExpandDock?.(); onNavigate({ view: 'library' }); }}
           aria-label="Library"
         >
           <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <rect x="4" y="8" width="16" height="13" rx="2.8" fill={visualRoundedIdx === 2 ? '#ffffff' : 'none'} />
+            <rect x="4" y="8" width="16" height="13" rx="2.8" fill={visualRoundedIdx === 1 ? '#ffffff' : 'none'} />
             <path d="M7 5h10" />
             <path d="M9.5 2.5h5" />
-            <path d="M12.5 11.4v4.4a1.45 1.45 0 1 1-1.1-1.4v-3.5l2.8-.7v1.7" stroke={visualRoundedIdx === 2 ? '#161618' : 'currentColor'} strokeWidth="1.65" />
+            <path d="M12.5 11.4v4.4a1.45 1.45 0 1 1-1.1-1.4v-3.5l2.8-.7v1.7" stroke={visualRoundedIdx === 1 ? '#161618' : 'currentColor'} strokeWidth="1.65" />
           </svg>
         </button>
 
         <button
           type="button"
-          className={`slide-tab-btn tab-edge tab-search ${visualRoundedIdx === 3 ? 'active' : ''}`}
+          className={`slide-tab-btn tab-edge tab-search ${visualRoundedIdx === 2 ? 'active' : ''}`}
           onClick={() => { triggerHaptic(); onExpandDock?.(); onNavigate({ view: 'search' }); }}
           aria-label="Search"
         >
