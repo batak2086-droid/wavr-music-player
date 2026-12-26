@@ -44,6 +44,7 @@ function SpotifyApp() {
   const [tintColor, setTintColor] = useState('rgba(30, 50, 100, 0.72)');
   const [scrolled, setScrolled] = useState(false);
   const [dockCompact, setDockCompact] = useState(false);
+  const [topbarHidden, setTopbarHidden] = useState(false);
   const lastScrollTopRef = useRef(0);
 
   const [menuState, setMenuState] = useState(null);
@@ -234,6 +235,7 @@ function SpotifyApp() {
     });
     setMenuState(null);
     setDockCompact(false);
+    setTopbarHidden(false);
     lastScrollTopRef.current = 0;
     if (mainScrollRef.current) mainScrollRef.current.scrollTop = 0;
   }, [histIdx, pushGuard]);
@@ -360,9 +362,12 @@ function SpotifyApp() {
     const delta = top - lastScrollTopRef.current;
     if (top < 40) {
       setDockCompact(false);
-    } else if (delta > 3 && top > 56 && currentTrack) {
-      setDockCompact(true);
+      setTopbarHidden(false);
+    } else if (delta > 3 && top > 56) {
+      setTopbarHidden(true);
+      if (currentTrack) setDockCompact(true);
     } else if (delta < -6) {
+      setTopbarHidden(false);
       setDockCompact(false);
     }
     lastScrollTopRef.current = top;
@@ -382,6 +387,7 @@ function SpotifyApp() {
         <TopBar
           route={route}
           scrolled={scrolled}
+          hidden={topbarHidden}
           canGoBack={histIdx > 0}
           canGoForward={histIdx < history.length - 1}
           onBack={goBack}

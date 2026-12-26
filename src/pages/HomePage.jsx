@@ -308,43 +308,33 @@ export function HomePage({ onNavigate, onTintChange }) {
 
   return (
     <div className="page-pad ambient-content">
-      {/* Centered REPLAY'26 + Web-Only Download Android App Pills */}
-      <div className="wavr-replay-wrap" style={{ gap: 10, flexWrap: 'wrap' }}>
-        <button
-          className="wavr-replay-pill"
-          onClick={() => {
-            if (recentlyPlayed.length > 0) playTrack(recentlyPlayed[0], recentlyPlayed, "REPLAY'26");
-            else if (likedSongs.length > 0) playTrack(likedSongs[0], likedSongs, 'Liked Songs');
-            else if (feed?.hindiTrending?.[0]) playTrack(feed.hindiTrending[0], feed.hindiTrending, 'Trending Hindi');
-          }}
-        >
-          <span>REPLAY&apos;26</span>
-          <Play size={10} fill="currentColor" />
-        </button>
+      {/* Optional Sign-In & Web-Only Download Android App Pills (REPLAY'26 removed!) */}
+      {(!user || !isWavrApp()) && (
+        <div className="wavr-replay-wrap" style={{ gap: 10, flexWrap: 'wrap' }}>
+          {!user && (
+            <button
+              className="wavr-download-pill"
+              style={{ background: 'rgba(227, 213, 184, 0.14)', color: '#e3d5b8', borderColor: 'rgba(227, 213, 184, 0.35)' }}
+              onClick={openAuthModal}
+            >
+              <LogIn size={13} />
+              <span>Sign in</span>
+            </button>
+          )}
 
-        {!user && (
-          <button
-            className="wavr-download-pill"
-            style={{ background: 'rgba(227, 213, 184, 0.14)', color: '#e3d5b8', borderColor: 'rgba(227, 213, 184, 0.35)' }}
-            onClick={openAuthModal}
-          >
-            <LogIn size={13} />
-            <span>Sign in</span>
-          </button>
-        )}
-
-        {!isWavrApp() && (
-          <a
-            href="/wavr-v2.7.apk"
-            download="wavr-v2.7.apk"
-            className="wavr-download-pill"
-            title="Download wavr Android App (v2.7.0)"
-          >
-            <Download size={13} />
-            <span>Get Android App v2.7</span>
-          </a>
-        )}
-      </div>
+          {!isWavrApp() && (
+            <a
+              href="/wavr-v2.7.apk"
+              download="wavr-v2.7.apk"
+              className="wavr-download-pill"
+              title="Download wavr Android App (v2.7.0)"
+            >
+              <Download size={13} />
+              <span>Get Android App v2.7</span>
+            </a>
+          )}
+        </div>
+      )}
 
       {/* Offline Mode Banner + Instant Offline Downloads Shelf */}
       {!isOnline && (

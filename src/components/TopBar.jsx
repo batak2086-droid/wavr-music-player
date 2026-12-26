@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 export function TopBar({
   route,
   scrolled,
+  hidden = false,
   canGoBack,
   canGoForward,
   onBack,
@@ -23,7 +24,7 @@ export function TopBar({
 
   return (
     <header
-      className={`topbar ${scrolled ? 'scrolled' : ''}`}
+      className={`topbar ${scrolled ? 'scrolled' : ''} ${hidden ? 'topbar-hidden' : ''}`}
       style={
         scrolled && tintColor
           ? { background: `linear-gradient(180deg, ${tintColor}aa 0%, rgba(8,8,7,0.86) 100%)` }
