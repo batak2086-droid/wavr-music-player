@@ -49,6 +49,35 @@ function SpotifyApp() {
 
   useEffect(() => saveStore('right_panel', rightPanelMode), [rightPanelMode]);
 
+  // Automatic Live-Sync check: whenever app returns to foreground (e.g. Android APK),
+  // check if a newer JS bundle was deployed on Vercel and auto-reload immediately!
+  useEffect(() => {
+    const getCurrentBundle = () => {
+      const s = document.querySelector('script[type="module"][src*="/assets/index-"]');
+      return s?.getAttribute('src') || '';
+    };
+    const checkUpdate = async () => {
+      const cur = getCurrentBundle();
+      if (!cur || !window.location.protocol.startsWith('http')) return;
+      try {
+        const res = await fetch(`/index.html?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const html = await res.text();
+        const match = html.match(/\/assets\/index-[^"]+\.js/);
+        if (match && match[0] !== cur) {
+          window.location.reload();
+        }
+      } catch {
+        // Offline — ignore
+      }
+    };
+    const onVis = () => {
+      if (document.visibilityState === 'visible') checkUpdate();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
   const navigate = useCallback((nextRoute) => {
     setHistory((prev) => {
       const current = prev[histIdx];
