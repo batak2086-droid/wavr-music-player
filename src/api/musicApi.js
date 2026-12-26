@@ -391,35 +391,96 @@ export async function getArtistDetail(artistId) {
   return { artist, tracks, albums };
 }
 
-// SMART NATURE-MATCHING AUTOPLAY ENGINE!
-// Detects mood/nature + language + artist & fetches DIVERSE similar-vibe songs
-function detectVibe(track) {
-  const hay = `${track?.title || ''} ${track?.album || ''} ${track?.mood || ''} ${track?.genre || ''}`.toLowerCase();
-  if (/sad|barsaat|dard|judai|bewafa|tanhai|roya|toot|broken|yaad|miss|alone|pain|nafrat|bairan|chhod/.test(hay)) {
-    return 'sad soulful';
+// SMART EMOTIONAL-FEEL AUTOPLAY ENGINE!
+// Uses human-curated mood/heartbreak/romantic playlists + same-artist top songs
+// + title/artist deduplication so every next song matches the EXACT emotional feel!
+function detectEmotion(track) {
+  const hay = `${track?.title || ''} ${track?.artist || ''} ${track?.album || ''} ${track?.mood || ''}`.toLowerCase();
+  const lang = (track?.language || 'hindi').toLowerCase();
+
+  if (/sad|barsaat|bairan|banjaare|banjara|dard|judai|bewafa|tanhai|roya|toot|broken|yaad|miss|alone|pain|nafrat|chhod|paaro|husn|tu hai kahan|b praak|darshan raval|anuv jain|heartbreak|alvida|bewafai/.test(hay)) {
+    return {
+      key: 'heartbreak',
+      playlistQueries: ['Heartbreak Collection', 'Latest Heartbreak Hits', lang === 'punjabi' ? 'Punjabi Sad' : 'Best Sad Songs'],
+      peerQueries: ['Aditya Rikhari', 'Anuv Jain', 'AUR Tu Hai Kahan'],
+    };
   }
-  if (/ishq|pyar|pyaar|mohabbat|dil|love|romantic|sanam|tujhe|tum|jaan|saans|tere|mera|alfaaz|sahiba|aarzu/.test(hay)) {
-    return 'romantic soulful';
+  if (/ishq|pyar|pyaar|mohabbat|dil|love|romantic|sanam|tum|tere|sahiba|alfaaz|aarzu|apna bana|kesariya|heeriye|raanjhan|ve kamleya|arijit|shreya|jubin|atif/.test(hay)) {
+    return {
+      key: 'romantic',
+      playlistQueries: [lang === 'punjabi' ? 'Punjabi Love' : 'Bollywood Romantic', 'Love Hits Hindi'],
+      peerQueries: ['Arijit Singh Romantic', 'Atif Aslam Love'],
+    };
   }
-  if (/party|dance|dj|club|banger|nach|beat|remix|bass|swag|hook/.test(hay)) {
-    return 'party dance';
+  if (/party|dance|dj|club|banger|nach|beat|remix|bass|swag|hook|patiala|tauba/.test(hay)) {
+    return {
+      key: 'party',
+      playlistQueries: [lang === 'punjabi' ? 'Punjabi Party' : 'Bollywood Dance Party', 'Indian Party Hits'],
+      peerQueries: ['Badshah Dance', 'Diljit Party'],
+    };
   }
-  if (/rap|hip.?hop|trap|gang|drill|bars|freestyle/.test(hay)) {
-    return 'hip hop rap';
+  if (/rap|hip.?hop|trap|gang|drill|bars|freestyle|divine|seedhe|krsna|raftaar|mc stan|emiway/.test(hay)) {
+    return {
+      key: 'hiphop',
+      playlistQueries: ['Desi Hip Hop', 'Hindi Rap Hits'],
+      peerQueries: ['DIVINE Rap', 'Raftaar Hip Hop'],
+    };
   }
-  if (/lofi|lo-fi|chill|sleep|calm|acoustic|unplugged|rain|night/.test(hay)) {
-    return 'lofi chill acoustic';
+  if (/lofi|lo-fi|chill|sleep|calm|acoustic|unplugged|rain|night|sukoon|coffee|slowed/.test(hay)) {
+    return {
+      key: 'lofi',
+      playlistQueries: ['Hindi Lofi Chill', 'Acoustic Unplugged Hindi'],
+      peerQueries: ['Lofi Bollywood', 'Unplugged Hindi'],
+    };
   }
-  if (/bhajan|chalisa|aarti|ram|shiv|krishna|devotional|mantra|sufi|qawwali|ghazal/.test(hay)) {
-    return 'sufi devotional';
+  if (/bhajan|chalisa|aarti|ram|shiv|krishna|mahadev|mantra|sufi|qawwali|ghazal|devotional|hanuman/.test(hay)) {
+    return {
+      key: 'devotional',
+      playlistQueries: ['Sufi Qawwali', 'Hindi Bhajan Hits'],
+      peerQueries: ['Arijit Sufi', 'Rahat Fateh Ali Khan'],
+    };
   }
-  return 'indie soulful hits';
+  if (lang === 'punjabi') {
+    return {
+      key: 'punjabi',
+      playlistQueries: ['Punjabi Hit Songs', 'Punjabi Romantic'],
+      peerQueries: ['Diljit Dosanjh', 'Karan Aujla'],
+    };
+  }
+  if (lang === 'tamil') {
+    return {
+      key: 'tamil',
+      playlistQueries: ['Tamil Melody Hits', 'Tamil Top Hits'],
+      peerQueries: ['Anirudh Tamil', 'AR Rahman Tamil'],
+    };
+  }
+  if (lang === 'telugu') {
+    return {
+      key: 'telugu',
+      playlistQueries: ['Telugu Melody Hits', 'Telugu Top Hits'],
+      peerQueries: ['DSP Telugu', 'Sid Sriram Telugu'],
+    };
+  }
+  return {
+    key: 'soulful',
+    playlistQueries: ['Hindi Indie Hits', 'Bollywood Chill'],
+    peerQueries: ['Aditya Rikhari', 'Anuv Jain', 'Arijit Singh'],
+  };
+}
+
+function cleanSongKey(title = '') {
+  return title
+    .toLowerCase()
+    .replace(/\(.*?\)|\[.*?\]/g, '')
+    .replace(/[^a-z0-9\u0900-\u097f]+/g, ' ')
+    .trim();
 }
 
 export async function getAutoPlayTracks(seedTrack, excludeIds = new Set(), limit = 12) {
   if (!seedTrack) return [];
-  const excluded = new Set(excludeIds);
-  excluded.add(seedTrack.id);
+  const excludedIds = new Set(excludeIds);
+  excludedIds.add(seedTrack.id);
+  const excludedTitles = new Set([cleanSongKey(seedTrack.title)]);
 
   if (seedTrack.source === 'audius') {
     const tracks = await getAudiusTrendingTracks({
@@ -428,66 +489,86 @@ export async function getAutoPlayTracks(seedTrack, excludeIds = new Set(), limit
       minDuration: 60,
       maxDuration: 600,
     }).catch(() => []);
-    return tracks.filter((t) => !excluded.has(t.id)).slice(0, limit);
+    return tracks.filter((t) => !excludedIds.has(t.id)).slice(0, limit);
   }
 
-  const primaryArtist = (seedTrack.artist || '').split(',')[0].trim();
-  const lang = seedTrack.language || 'hindi';
-  const vibe = detectVibe(seedTrack);
+  const emotion = detectEmotion(seedTrack);
 
-  // Run 3 diverse queries matching the song's exact nature + language!
-  const vibeQuery = `${lang} ${vibe}`.trim();
-  const artistSimilarQuery = `${primaryArtist} ${vibe.split(' ')[0]}`.trim();
-  const indieLangQuery =
-    lang === 'haryanvi' ? 'haryanvi sad romantic songs' :
-    lang === 'punjabi' ? 'punjabi soulful romantic songs' :
-    lang === 'tamil' ? 'tamil melody hits' :
-    lang === 'telugu' ? 'telugu melody hits' :
-    lang === 'bhojpuri' ? 'bhojpuri hit songs' :
-    'Anuv Jain Aditya Rikhari Darshan Raval indie hindi';
+  // 1. Fetch primary artist's top songs (same voice & feel!)
+  const artistPromise = seedTrack.artistId?.startsWith('saavn:')
+    ? fetchSaavn(`/artists/${encodeURIComponent(seedTrack.artistId.split(':')[1])}?songCount=12`)
+        .then((r) => (r?.data?.topSongs || []).map(normalizeSaavnSong).filter(Boolean))
+        .catch(() => [])
+    : Promise.resolve([]);
 
-  const [byArtistRes, byVibe, byPeer] = await Promise.all([
-    seedTrack.artistId?.startsWith('saavn:')
-      ? fetchSaavn(`/artists/${encodeURIComponent(seedTrack.artistId.split(':')[1])}?songCount=12`)
-          .then((r) => (r?.data?.topSongs || []).map(normalizeSaavnSong).filter(Boolean))
-          .catch(() => [])
-      : searchSaavnSongs(artistSimilarQuery, 8).catch(() => []),
-    searchSaavnSongs(vibeQuery, 16).catch(() => []),
-    searchSaavnSongs(indieLangQuery, 14).catch(() => []),
+  // 2. Fetch real human-curated emotional playlists matching the song's feel!
+  const playlistTracksPromise = Promise.all(
+    emotion.playlistQueries.slice(0, 2).map((q) =>
+      searchSaavnPlaylists(q, 2)
+        .then(async (pls) => {
+          const picked = pls[0];
+          if (!picked?.rawId) return [];
+          const detail = await getSaavnPlaylistDetail(picked.rawId).catch(() => null);
+          return detail?.tracks || [];
+        })
+        .catch(() => [])
+    )
+  ).then((lists) => lists.flat());
+
+  // 3. Fetch peer emotional artists for diversity!
+  const peerPromise = Promise.all(
+    emotion.peerQueries.slice(0, 2).map((q) => searchSaavnSongs(q, 6).catch(() => []))
+  ).then((lists) => lists.flat());
+
+  const [artistTracks, playlistTracks, peerTracks] = await Promise.all([
+    artistPromise,
+    playlistTracksPromise,
+    peerPromise,
   ]);
 
-  // Interleave so we get diverse artists of the SAME vibe/nature (max ~2 per artist in a row!)
+  // Filter out noisy mashups/live duplicates so transitions feel cohesive
+  const isCleanSong = (t) => {
+    if (!t || !t.title) return false;
+    if (/mashup|lofi flip|slowed\s*\+\s*reverb/i.test(t.title) && !/mashup|lofi/i.test(seedTrack.title)) {
+      return false;
+    }
+    return true;
+  };
+
   const pool = [];
-  const seen = new Set(excluded);
+  const seenIds = new Set(excludedIds);
+  const seenTitles = new Set(excludedTitles);
   const artistCounts = new Map();
 
   const tryAdd = (t, maxPerArtist = 2) => {
-    if (!t || seen.has(t.id)) return false;
-    const key = (t.artist || '').split(',')[0].trim().toLowerCase();
-    const count = artistCounts.get(key) || 0;
+    if (!isCleanSong(t)) return false;
+    if (seenIds.has(t.id)) return false;
+    const tKey = cleanSongKey(t.title);
+    if (!tKey || seenTitles.has(tKey)) return false;
+    const aKey = (t.artist || '').split(',')[0].trim().toLowerCase();
+    const count = artistCounts.get(aKey) || 0;
     if (count >= maxPerArtist) return false;
-    seen.add(t.id);
-    artistCounts.set(key, count + 1);
+    seenIds.add(t.id);
+    seenTitles.add(tKey);
+    artistCounts.set(aKey, count + 1);
     pool.push(t);
     return true;
   };
 
-  // First pick diverse peers & vibe tracks, sprinkle 1-2 from same artist
-  const maxLen = Math.max(byVibe.length, byPeer.length, byArtistRes.length);
-  for (let i = 0; i < maxLen && pool.length < limit; i++) {
-    if (byPeer[i]) tryAdd(byPeer[i], 1);
-    if (pool.length >= limit) break;
-    if (byVibe[i]) tryAdd(byVibe[i], 2);
-    if (pool.length >= limit) break;
-    if (i < 3 && byArtistRes[i]) tryAdd(byArtistRes[i], 2);
-  }
+  // Start with 1-2 closest same-artist songs, then alternate curated playlist & peers
+  const filteredArtist = artistTracks.filter(isCleanSong);
+  for (const t of filteredArtist.slice(0, 2)) tryAdd(t, 2);
 
-  // Fallback pass without strict artist cap if still short
-  if (pool.length < limit) {
-    for (const t of [...byVibe, ...byPeer, ...byArtistRes]) {
-      if (pool.length >= limit) break;
-      tryAdd(t, 5);
-    }
+  // Shuffle playlist tracks slightly so AutoPlay feels fresh every time!
+  const shuffledPl = [...playlistTracks].sort(() => Math.random() - 0.5);
+  const maxLen = Math.max(shuffledPl.length, peerTracks.length, filteredArtist.length);
+
+  for (let i = 0; i < maxLen && pool.length < limit; i++) {
+    if (peerTracks[i]) tryAdd(peerTracks[i], 2);
+    if (pool.length >= limit) break;
+    if (shuffledPl[i]) tryAdd(shuffledPl[i], 2);
+    if (pool.length >= limit) break;
+    if (i >= 2 && filteredArtist[i]) tryAdd(filteredArtist[i], 3);
   }
 
   return pool.slice(0, limit);

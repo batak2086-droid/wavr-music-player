@@ -127,7 +127,16 @@ export function PlayerProvider({ children }) {
       return;
     }
 
-    if (Array.isArray(list) && list.length > 0) {
+    // Playing from Search with AutoPlay ON -> go straight to similar emotional AutoPlay songs next!
+    const isSearchContext = typeof name === 'string' && name.startsWith('Search:');
+    if (isSearchContext && autoPlayEnabled) {
+      setOriginalList([track]);
+      setContextTracks([track]);
+      setContextIndex(0);
+      setContextName(name);
+      // Clear old AutoPlay suggestions so fresh matching ones load for this song!
+      setAutoPlayQueue([]);
+    } else if (Array.isArray(list) && list.length > 0) {
       setOriginalList(list);
       setContextName(name);
       if (shuffle) {
@@ -147,7 +156,7 @@ export function PlayerProvider({ children }) {
     }
 
     loadAndPlay(track, true);
-  }, [contextName, contextTracks.length, currentTrack?.id, loadAndPlay, shuffle]);
+  }, [autoPlayEnabled, contextName, contextTracks.length, currentTrack?.id, loadAndPlay, shuffle]);
 
   const togglePlay = useCallback(() => {
     const audio = audioRef.current;
@@ -185,6 +194,26 @@ export function PlayerProvider({ children }) {
         const [apNext, ...apRest] = autoPlayQueue;
         setAutoPlayQueue(apRest);
         loadAndPlay(apNext, true);
+        return;
+      }
+      // If AutoPlay queue is still loading right when song ends, fetch & play immediately!
+      if (autoPlayEnabled && currentTrack) {
+        setIsLoading(true);
+        getAutoPlayTracks(currentTrack, new Set([...playedIdsRef.current, currentTrack.id]), 12)
+          .then((fresh) => {
+            if (fresh.length > 0) {
+              const [first, ...rest] = fresh;
+              setAutoPlayQueue(rest);
+              loadAndPlay(first, true);
+            } else {
+              setIsLoading(false);
+              setIsPlaying(false);
+            }
+          })
+          .catch(() => {
+            setIsLoading(false);
+            setIsPlaying(false);
+          });
         return;
       }
       if (contextTracks.length === 0) {
