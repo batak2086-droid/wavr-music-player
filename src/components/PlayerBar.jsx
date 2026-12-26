@@ -14,6 +14,8 @@ const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 
 export function PlayerBar({
   route,
+  dockCompact = false,
+  onExpandDock,
   rightPanelMode,
   onToggleRightPanel,
   onToggleLyrics,
@@ -249,23 +251,24 @@ export function PlayerBar({
         </div>
       </footer>
 
-      {/* Mobile Floating Glass Pill Mini-Player (wavr style!) */}
+      {/* Mobile Floating Glass Pill Mini-Player (morphs smoothly into center of dock on scroll!) */}
       {currentTrack && (
-        <div className="mobile-mini-player" onClick={onOpenFullscreen}>
-          <div style={{ width: 40, height: 40, borderRadius: 10, overflow: 'hidden', flexShrink: 0, border: '1px solid rgba(255,255,255,0.12)' }}>
+        <div
+          className={`mobile-mini-player ${dockCompact ? 'compact' : ''}`}
+          onClick={() => {
+            if (dockCompact) onExpandDock?.();
+            onOpenFullscreen?.();
+          }}
+        >
+          <div className="mini-art-box">
             <Artwork src={currentTrack.artworkSmall || currentTrack.artwork} alt={currentTrack.title} trackId={currentTrack.id} iconSize={16} />
           </div>
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontSize: 13.5, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: '#f5f2eb' }}>
-              {currentTrack.title}
-            </div>
-            <div style={{ fontSize: 11.5, color: '#a6a095', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {currentTrack.artist}
-            </div>
+          <div className="mini-meta">
+            <div className="mini-title">{currentTrack.title}</div>
+            <div className="mini-artist">{currentTrack.artist}</div>
           </div>
           <button
-            className="icon-btn"
-            style={{ color: '#fff' }}
+            className="icon-btn mini-play-btn"
             onClick={(e) => {
               e.stopPropagation();
               togglePlay();
@@ -281,8 +284,7 @@ export function PlayerBar({
             )}
           </button>
           <button
-            className="icon-btn"
-            style={{ color: '#fff', width: 36, height: 36 }}
+            className="icon-btn mini-next-btn"
             onClick={(e) => {
               e.stopPropagation();
               nextTrack(false);
@@ -297,27 +299,27 @@ export function PlayerBar({
         </div>
       )}
 
-      {/* Signature wavr 5-Orb Circular Glass Bottom Dock */}
-      <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
+      {/* Signature wavr 5-Orb Circular Glass Bottom Dock (morphs to Home + Player + Search on scroll!) */}
+      <nav className={`mobile-bottom-nav ${dockCompact ? 'compact' : ''}`} aria-label="Mobile navigation">
         <button
-          className={`wavr-orb ${route.view === 'home' ? 'active' : ''}`}
-          onClick={() => { triggerHaptic(); onNavigate({ view: 'home' }); }}
+          className={`wavr-orb orb-edge orb-home ${route.view === 'home' ? 'active' : ''}`}
+          onClick={() => { triggerHaptic(); onExpandDock?.(); onNavigate({ view: 'home' }); }}
           aria-label="Home"
         >
           <Home size={22} fill={route.view === 'home' ? 'currentColor' : 'none'} strokeWidth={2} />
         </button>
 
         <button
-          className={`wavr-orb ${route.view === 'library' || route.view === 'liked' || route.view === 'custom_playlist' || route.view === 'recent' ? 'active' : ''}`}
-          onClick={() => { triggerHaptic(); onNavigate({ view: 'library' }); }}
+          className={`wavr-orb orb-mid ${route.view === 'library' || route.view === 'liked' || route.view === 'custom_playlist' || route.view === 'recent' ? 'active' : ''}`}
+          onClick={() => { triggerHaptic(); onExpandDock?.(); onNavigate({ view: 'library' }); }}
           aria-label="Your Library"
         >
           <Layers size={21} strokeWidth={2} />
         </button>
 
         <button
-          className="wavr-orb orb-add"
-          onClick={() => { triggerHaptic(); onCreatePlaylist?.(); }}
+          className="wavr-orb orb-add orb-mid"
+          onClick={() => { triggerHaptic(); onExpandDock?.(); onCreatePlaylist?.(); }}
           aria-label="Create playlist"
         >
           <span className="wavr-orb-add-inner">
@@ -326,16 +328,16 @@ export function PlayerBar({
         </button>
 
         <button
-          className={`wavr-orb ${route.view === 'browse' ? 'active' : ''}`}
-          onClick={() => { triggerHaptic(); onNavigate({ view: 'browse' }); }}
+          className={`wavr-orb orb-mid ${route.view === 'browse' ? 'active' : ''}`}
+          onClick={() => { triggerHaptic(); onExpandDock?.(); onNavigate({ view: 'browse' }); }}
           aria-label="Browse categories"
         >
           <LayoutGrid size={21} strokeWidth={2} />
         </button>
 
         <button
-          className={`wavr-orb ${route.view === 'search' ? 'active' : ''}`}
-          onClick={() => { triggerHaptic(); onNavigate({ view: 'search' }); }}
+          className={`wavr-orb orb-edge orb-search ${route.view === 'search' ? 'active' : ''}`}
+          onClick={() => { triggerHaptic(); onExpandDock?.(); onNavigate({ view: 'search' }); }}
           aria-label="Search"
         >
           <Search size={22} strokeWidth={2.2} />

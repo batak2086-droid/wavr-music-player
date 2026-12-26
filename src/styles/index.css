@@ -3529,3 +3529,188 @@ input, textarea, select {
     padding: 22px 16px 140px;
   }
 }
+
+/* ==================== SCROLL-MORPHING LIQUID-GLASS MUSIC BAR (iOS 26 Style) ==================== */
+@keyframes amSheetRise {
+  0% {
+    opacity: 0.65;
+    transform: translate3d(0, 100%, 0) scale(0.93);
+    border-radius: 38px;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    border-radius: 0;
+  }
+}
+
+.am-player {
+  animation: amSheetRise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity, border-radius;
+}
+
+@media (max-width: 820px) {
+  /* Mini-player internals */
+  .mini-art-box {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    overflow: hidden;
+    flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+                height 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+                border-radius 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .mini-meta {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .mini-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #f5f2eb;
+    line-height: 1.25;
+  }
+
+  .mini-artist {
+    font-size: 11.5px;
+    color: #a6a095;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.25;
+  }
+
+  .mini-play-btn {
+    color: #fff !important;
+    width: 34px !important;
+    height: 34px !important;
+    flex-shrink: 0;
+  }
+
+  .mini-next-btn {
+    color: #fff !important;
+    width: 36px !important;
+    height: 36px !important;
+    flex-shrink: 0;
+    overflow: hidden;
+    transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.24s ease,
+                transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+                margin 0.34s ease;
+  }
+
+  /* Spring morph transition for the floating Mini-Player Pill */
+  .mobile-mini-player {
+    z-index: 62 !important;
+    will-change: left, right, bottom, height, padding, transform;
+    transition:
+      left 0.44s cubic-bezier(0.22, 1.04, 0.36, 1),
+      right 0.44s cubic-bezier(0.22, 1.04, 0.36, 1),
+      bottom 0.44s cubic-bezier(0.22, 1.04, 0.36, 1),
+      height 0.42s cubic-bezier(0.22, 1.04, 0.36, 1),
+      padding 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      background 0.35s ease,
+      box-shadow 0.35s ease,
+      transform 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+
+  /* COMPACT MORPH STATE: Mini-Player glides RIGHT between Home & Search orbs! */
+  .mobile-mini-player.compact {
+    left: 80px !important;
+    right: 80px !important;
+    bottom: 16px !important;
+    height: 58px !important;
+    padding: 6px 10px 6px 8px !important;
+    gap: 9px !important;
+    background: linear-gradient(
+      180deg,
+      rgba(56, 52, 46, 0.42) 0%,
+      rgba(20, 18, 16, 0.58) 60%,
+      rgba(12, 11, 10, 0.68) 100%
+    ) !important;
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.5),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.16),
+      0 14px 36px rgba(0, 0, 0, 0.72) !important;
+  }
+
+  .mobile-mini-player.compact .mini-art-box {
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+  }
+
+  .mobile-mini-player.compact .mini-title {
+    font-size: 12.8px;
+  }
+
+  .mobile-mini-player.compact .mini-artist {
+    font-size: 10.8px;
+  }
+
+  .mobile-mini-player.compact .mini-next-btn {
+    width: 0 !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    margin-left: -8px !important;
+    opacity: 0 !important;
+    transform: scale(0.4) !important;
+    pointer-events: none !important;
+  }
+
+  /* Subtle spinning vinyl pulse on thumbnail when playing inside compact bar? Clean static rounded cover looks super crisp! */
+  .mobile-bottom-nav .orb-mid {
+    transition:
+      transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.24s ease,
+      border-color 0.22s ease !important;
+  }
+
+  .mobile-bottom-nav.compact .orb-mid {
+    opacity: 0 !important;
+    transform: scale(0.28) translateY(8px) !important;
+    pointer-events: none !important;
+  }
+
+  .mobile-bottom-nav .orb-edge {
+    position: relative;
+    z-index: 64;
+    transition:
+      transform 0.42s cubic-bezier(0.22, 1.08, 0.36, 1),
+      background 0.24s ease,
+      border-color 0.24s ease !important;
+  }
+
+  .mobile-bottom-nav.compact .orb-home,
+  .mobile-bottom-nav.compact .orb-search {
+    max-width: 58px !important;
+    height: 58px !important;
+    width: 58px !important;
+  }
+
+  .mobile-bottom-nav.compact .orb-home {
+    justify-self: start !important;
+  }
+
+  .mobile-bottom-nav.compact .orb-search {
+    justify-self: end !important;
+  }
+
+  /* Subtle spring bloom when switching active tab orb */
+  @keyframes orbBloom {
+    0% { transform: scale(0.86); }
+    60% { transform: scale(1.06); }
+    100% { transform: scale(1); }
+  }
+
+  .wavr-orb.active {
+    animation: orbBloom 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}

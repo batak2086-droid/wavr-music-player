@@ -43,6 +43,8 @@ function SpotifyApp() {
   const [searchQuery, setSearchQuery] = useState('');
   const [tintColor, setTintColor] = useState('rgba(30, 50, 100, 0.72)');
   const [scrolled, setScrolled] = useState(false);
+  const [dockCompact, setDockCompact] = useState(false);
+  const lastScrollTopRef = useRef(0);
 
   const [menuState, setMenuState] = useState(null);
   const [playlistModal, setPlaylistModal] = useState({ open: false, playlist: null, pendingTrack: null });
@@ -222,6 +224,8 @@ function SpotifyApp() {
       return trimmed;
     });
     setMenuState(null);
+    setDockCompact(false);
+    lastScrollTopRef.current = 0;
     if (mainScrollRef.current) mainScrollRef.current.scrollTop = 0;
   }, [histIdx, pushGuard]);
 
@@ -342,7 +346,17 @@ function SpotifyApp() {
   ]);
 
   const handleMainScroll = (e) => {
-    setScrolled(e.currentTarget.scrollTop > 40);
+    const top = e.currentTarget.scrollTop;
+    setScrolled(top > 40);
+    const delta = top - lastScrollTopRef.current;
+    if (top < 48) {
+      setDockCompact(false);
+    } else if (delta > 8 && top > 72 && currentTrack) {
+      setDockCompact(true);
+    } else if (delta < -10) {
+      setDockCompact(false);
+    }
+    lastScrollTopRef.current = top;
   };
 
   return (
@@ -467,6 +481,8 @@ function SpotifyApp() {
 
       <PlayerBar
         route={route}
+        dockCompact={dockCompact && Boolean(currentTrack)}
+        onExpandDock={() => setDockCompact(false)}
         rightPanelMode={rightPanelMode}
         onToggleRightPanel={handleToggleRightPanel}
         onToggleLyrics={handleToggleLyrics}
