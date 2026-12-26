@@ -20,6 +20,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { BrowsePage } from './pages/BrowsePage';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AuthModal } from './components/AuthModal';
+import { NativeAuthScreen } from './components/NativeAuthScreen';
 import { useElasticBounce } from './utils/useElasticBounce';
 
 function SpotifyApp() {
@@ -517,6 +518,15 @@ function SpotifyApp() {
 }
 
 export default function App() {
+  const isNativeAuth =
+    typeof window !== 'undefined' &&
+    (new URLSearchParams(window.location.search).get('nativeAuth') === '1' ||
+      sessionStorage.getItem('wavr_native_auth') === '1');
+
+  if (isNativeAuth) {
+    return <NativeAuthScreen />;
+  }
+
   return (
     <LibraryProvider>
       <AuthProvider>

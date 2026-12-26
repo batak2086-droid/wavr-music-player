@@ -183,16 +183,16 @@ export function SettingsPage({ onTintChange }) {
           </button>
         ) : (
           <a
-            href="/wavr-v2.4.apk"
-            download="wavr-v2.4.apk"
+            href="/wavr-v2.5.apk"
+            download="wavr-v2.5.apk"
             className="settings-row"
             style={{ textDecoration: 'none' }}
           >
             <div className="settings-row-left">
               <Download size={20} color="#e3d5b8" />
               <div>
-                <div className="settings-row-title">Download wavr Android App (v2.4)</div>
-                <div className="settings-row-sub">wavr-v2.4.apk • True Offline Downloads • Notification controls • Live Sync</div>
+                <div className="settings-row-title">Download wavr Android App (v2.5)</div>
+                <div className="settings-row-sub">wavr-v2.5.apk • In-App Google Sign-In • True Offline • Live Sync</div>
               </div>
             </div>
             <span className="wavr-download-pill" style={{ padding: '5px 12px' }}>APK</span>

@@ -3,6 +3,8 @@ import {
   onAuthStateChanged,
   signInWithPopup,
   signInWithRedirect,
+  signInWithCredential,
+  GoogleAuthProvider,
   getRedirectResult,
   signOut,
 } from 'firebase/auth';
@@ -36,6 +38,44 @@ export function AuthProvider({ children }) {
   const [authLoading, setAuthLoading] = useState(isFirebaseConfigured);
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
+  // Receive Google OAuth tokens returned from the in-app Android Custom Tab sheet (wavr://auth)
+  useEffect(() => {
+    const handleNativeAuth = async (payload) => {
+      if (!payload) return;
+      if (payload.error) {
+        showToast(payload.error, 'error');
+        return;
+      }
+      if (!payload.idToken && !payload.accessToken) {
+        showToast('Could not complete Google Sign-In. Please try again.', 'error');
+        return;
+      }
+      const auth = getFirebaseAuth();
+      if (!auth) return;
+      try {
+        const cred = GoogleAuthProvider.credential(
+          payload.idToken || null,
+          payload.accessToken || null
+        );
+        const result = await signInWithCredential(auth, cred);
+        const data = serializeUser(result.user);
+        setUser(data);
+        saveStore(USER_CACHE_KEY, data);
+        setAuthModalOpen(false);
+        showToast(`Welcome, ${data.displayName || data.email}!`, 'success');
+      } catch (err) {
+        showToast(getFriendlyAuthError(err), 'error');
+      }
+    };
+
+    window.onWavrNativeAuth = handleNativeAuth;
+    return () => {
+      if (window.onWavrNativeAuth === handleNativeAuth) {
+        delete window.onWavrNativeAuth;
+      }
+    };
+  }, [showToast]);
+
   useEffect(() => {
     if (!isFirebaseConfigured) {
       setAuthLoading(false);
@@ -47,18 +87,26 @@ export function AuthProvider({ children }) {
       return;
     }
 
-    getRedirectResult(auth)
-      .then((res) => {
-        if (res?.user) {
-          const data = serializeUser(res.user);
-          setUser(data);
-          saveStore(USER_CACHE_KEY, data);
-          showToast(`Signed in as ${data.displayName || data.email}`, 'success');
-        }
-      })
-      .catch((err) => {
-        if (err?.code) showToast(getFriendlyAuthError(err), 'error');
-      });
+    // Skip redirect handler here when dedicated NativeAuthScreen is active inside Custom Tab
+    const isNativeAuthRoute =
+      typeof window !== 'undefined' &&
+      (new URLSearchParams(window.location.search).get('nativeAuth') === '1' ||
+        sessionStorage.getItem('wavr_native_auth') === '1');
+
+    if (!isNativeAuthRoute) {
+      getRedirectResult(auth)
+        .then((res) => {
+          if (res?.user) {
+            const data = serializeUser(res.user);
+            setUser(data);
+            saveStore(USER_CACHE_KEY, data);
+            showToast(`Signed in as ${data.displayName || data.email}`, 'success');
+          }
+        })
+        .catch((err) => {
+          if (err?.code) showToast(getFriendlyAuthError(err), 'error');
+        });
+    }
 
     const unsub = onAuthStateChanged(auth, (fbUser) => {
       if (fbUser) {
@@ -88,19 +136,14 @@ export function AuthProvider({ children }) {
       throw new Error('Google Sign-In is almost ready — Firebase config keys need to be added on Vercel.');
     }
 
-    // Google blocks OAuth inside embedded Android WebView (Error 403: disallowed_useragent)
+    // Inside Android APK: open official in-app Custom Tab sheet that returns straight into wavr via wavr://auth!
     if (isWavrApp()) {
-      const targetUrl = 'https://wavr-music-player.vercel.app/?openAuth=google';
-      try {
-        if (window.WavrNative?.openExternal) {
-          window.WavrNative.openExternal(targetUrl);
-        } else {
-          window.open(targetUrl, '_blank', 'noopener,noreferrer');
-        }
-      } catch {
-        // Ignore
+      if (window.WavrNative?.startGoogleAuth) {
+        window.WavrNative.startGoogleAuth();
+        return null;
       }
-      throw new Error('Opening Chrome for Google Sign-In (Google blocks sign-in inside WebView).');
+      // Fallback hint for older APK < v2.5.0
+      throw new Error('Please update to wavr v2.5 APK for seamless in-app Google Sign-In!');
     }
 
     const auth = getFirebaseAuth();

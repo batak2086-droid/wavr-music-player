@@ -134,7 +134,7 @@ export function AuthModal() {
 
             {isWavrApp() && (
               <div className="auth-hint">
-                Note: Google opens in Chrome because Google blocks sign-in inside embedded Android WebViews.
+                Opens a secure in-app Google sheet and returns straight back into wavr.
               </div>
             )}
 
