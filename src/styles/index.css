@@ -3497,3 +3497,35 @@ input, textarea, select {
   font-size: 22px;
   font-weight: 900;
 }
+
+/* ==================== SIGNATURE FOOTER CREDIT ==================== */
+.wavr-credit-footer {
+  display: flex;
+  justify-content: center;
+  padding: 28px 16px 36px;
+  margin-top: 12px;
+}
+
+.wavr-credit-pill {
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgba(245, 242, 235, 0.85);
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(227, 213, 184, 0.24);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.wavr-credit-pill strong {
+  color: #e3d5b8;
+  font-weight: 800;
+}
+
+@media (max-width: 900px) {
+  .wavr-credit-footer {
+    padding: 22px 16px 140px;
+  }
+}

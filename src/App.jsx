@@ -445,6 +445,14 @@ function SpotifyApp() {
               onTintChange={setTintColor}
             />
           )}
+
+          {route.view !== 'lyrics' && (
+            <footer className="wavr-credit-footer">
+              <div className="wavr-credit-pill">
+                Made with <span aria-label="love">❤️</span> <strong>Harsh Tiwari</strong>
+              </div>
+            </footer>
+          )}
           </div>
         </div>
       </main>
