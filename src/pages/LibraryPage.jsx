@@ -1,10 +1,11 @@
 import React from 'react';
-import { Plus, Heart, Clock } from 'lucide-react';
+import { Plus, Heart, Clock, Download } from 'lucide-react';
 import { useLibrary } from '../context/LibraryContext';
+import { formatBytes } from '../utils/offlineStore';
 import { Artwork } from '../components/Artwork';
 
 export function LibraryPage({ onNavigate, onCreatePlaylist }) {
-  const { likedSongs, recentlyPlayed, playlists, savedAlbums, followedArtists } = useLibrary();
+  const { likedSongs, recentlyPlayed, downloads, totalDownloadBytes, playlists, savedAlbums, followedArtists } = useLibrary();
 
   return (
     <div className="page-pad ambient-content">
@@ -21,6 +22,17 @@ export function LibraryPage({ onNavigate, onCreatePlaylist }) {
           <div className="library-item-text">
             <div className="library-item-title">Liked Songs</div>
             <div className="library-item-sub">Playlist • {likedSongs.length} songs</div>
+          </div>
+        </button>
+
+        <button className="library-item" onClick={() => onNavigate({ view: 'downloads' })}>
+          <div className="library-thumb downloads"><Download size={20} color="#e3d5b8" /></div>
+          <div className="library-item-text">
+            <div className="library-item-title">Downloads</div>
+            <div className="library-item-sub">
+              Offline in app • {downloads.length} {downloads.length === 1 ? 'song' : 'songs'}
+              {totalDownloadBytes > 0 ? ` • ${formatBytes(totalDownloadBytes)}` : ''}
+            </div>
           </div>
         </button>
 

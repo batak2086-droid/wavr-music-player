@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useRef, useEffect, useCallb
 import { loadStore, saveStore } from '../utils/storage';
 import { useLibrary } from './LibraryContext';
 import { searchAllMusic, getAutoPlayTracks } from '../api/musicApi';
+import { getOfflineAudioUrl } from '../utils/offlineStore';
 
 const PlayerContext = createContext(null);
 
@@ -69,7 +70,7 @@ export function PlayerProvider({ children }) {
     audioRef.current = el;
   }
 
-  const loadAndPlay = useCallback((track, autoPlay = true) => {
+  const loadAndPlay = useCallback(async (track, autoPlay = true) => {
     const audio = audioRef.current;
     if (!audio || !track) return;
     fallbackAttemptRef.current = 0;
@@ -80,7 +81,19 @@ export function PlayerProvider({ children }) {
     setBuffered(0);
     setIsLoading(true);
 
-    audio.src = track.streamUrl;
+    // Play directly from internal in-app offline storage if downloaded!
+    let sourceUrl = track.streamUrl;
+    try {
+      const offlineUrl = await getOfflineAudioUrl(track.id);
+      if (offlineUrl) {
+        sourceUrl = offlineUrl;
+        setBuffered(100);
+      }
+    } catch {
+      // Fallback to online stream
+    }
+
+    audio.src = sourceUrl;
     audio.playbackRate = playbackRate;
     audio.volume = isMuted ? 0 : volume;
     audio.load();

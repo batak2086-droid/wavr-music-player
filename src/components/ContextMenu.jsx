@@ -3,7 +3,10 @@ import {
   Share, Sparkles, Radio, ListStart, ListPlus, Download, Trash2,
   Disc3, Mic, Info, Moon, SlidersHorizontal, Heart, Plus, Check,
 } from 'lucide-react';
-import { useLibrary } from '../context/LibraryContext';
+import {
+  useLibrary,
+} from '../context/LibraryContext';
+import { formatBytes } from '../utils/offlineStore';
 import { usePlayer } from '../context/PlayerContext';
 import { loadStore, saveStore } from '../utils/storage';
 import { formatTime } from '../utils/format';
@@ -21,6 +24,7 @@ export function ContextMenu({
   const {
     playlists, isLiked, toggleLike, addTrackToPlaylist,
     removeTrackFromPlaylist, showToast,
+    isDownloaded, downloadTrack, removeDownload, downloadProgress,
   } = useLibrary();
   const {
     addToQueue, playNext, startRadio, sleepRemaining, setSleepTimer,
@@ -63,16 +67,11 @@ export function ContextMenu({
   };
 
   const handleDownload = () => {
-    if (!track.streamUrl) return;
-    const a = document.createElement('a');
-    a.href = track.streamUrl;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    a.download = `${track.title}.mp4`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    showToast('Opening audio file…', 'success');
+    if (isDownloaded(track.id)) {
+      removeDownload(track.id);
+    } else {
+      downloadTrack(track);
+    }
     onClose();
   };
 
@@ -232,8 +231,21 @@ export function ContextMenu({
             </button>
 
             <button className="wavr-sheet-item" onClick={handleDownload}>
-              <Download size={20} />
-              <span>Download</span>
+              <Download size={20} color={isDownloaded(track.id) ? '#e3d5b8' : '#fff'} />
+              <div>
+                <div>
+                  {isDownloaded(track.id)
+                    ? 'Downloaded in app ✓'
+                    : downloadProgress[track.id] !== undefined
+                    ? `Downloading… ${downloadProgress[track.id]}%`
+                    : 'Download offline'}
+                </div>
+                <div className="wavr-sheet-sub">
+                  {isDownloaded(track.id)
+                    ? `${formatBytes(track.sizeBytes || 0)} • Tap to remove`
+                    : 'Saved inside wavr (offline playback)'}
+                </div>
+              </div>
             </button>
 
             {playlistId && (

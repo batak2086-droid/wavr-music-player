@@ -2,6 +2,9 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { loadStore, saveStore, clearAllStore } from '../utils/storage';
 import { uid } from '../utils/format';
 import { PLAYLIST_GRADIENTS } from '../utils/color';
+import {
+  getOfflineMeta, saveTrackOffline, removeTrackOffline, clearAllOfflineTracks,
+} from '../utils/offlineStore';
 
 const LibraryContext = createContext(null);
 
@@ -39,6 +42,8 @@ export function LibraryProvider({ children }) {
     loadStore('recently_played', []).filter(isFullTrackItem)
   );
   const [recentSearches, setRecentSearches] = useState(() => loadStore('recent_searches', []));
+  const [downloads, setDownloads] = useState(() => getOfflineMeta());
+  const [downloadProgress, setDownloadProgress] = useState({}); // { [trackId]: percent }
   const [toasts, setToasts] = useState([]);
 
   useEffect(() => saveStore('liked_songs', likedSongs), [likedSongs]);
@@ -191,14 +196,61 @@ export function LibraryProvider({ children }) {
 
   const resetAllData = useCallback(() => {
     clearAllStore();
+    clearAllOfflineTracks().catch(() => {});
     setLikedSongs([]);
     setPlaylists(DEFAULT_PLAYLISTS);
     setFollowedArtists([]);
     setSavedAlbums([]);
     setRecentlyPlayed([]);
     setRecentSearches([]);
+    setDownloads([]);
     showToast('Cleared local library data');
   }, [showToast]);
+
+  const downloadedIds = useMemo(() => new Set(downloads.map((t) => t.id)), [downloads]);
+  const isDownloaded = useCallback((trackId) => downloadedIds.has(trackId), [downloadedIds]);
+
+  const downloadTrack = useCallback(async (track) => {
+    if (!track?.id) return;
+    if (downloadedIds.has(track.id)) {
+      showToast('Already downloaded in app');
+      return;
+    }
+    setDownloadProgress((prev) => ({ ...prev, [track.id]: 1 }));
+    showToast(`Downloading "${track.title}" inside app…`);
+    try {
+      const saved = await saveTrackOffline(track, (pct) => {
+        setDownloadProgress((prev) => ({ ...prev, [track.id]: pct }));
+      });
+      setDownloads((prev) => [saved, ...prev.filter((t) => t.id !== saved.id)]);
+      showToast(`Saved offline in wavr ✓`, 'success');
+    } catch {
+      showToast('Download failed — check connection', 'error');
+    } finally {
+      setDownloadProgress((prev) => {
+        const next = { ...prev };
+        delete next[track.id];
+        return next;
+      });
+    }
+  }, [downloadedIds, showToast]);
+
+  const removeDownload = useCallback(async (trackId) => {
+    const updated = await removeTrackOffline(trackId);
+    setDownloads(updated);
+    showToast('Removed from in-app downloads');
+  }, [showToast]);
+
+  const clearDownloads = useCallback(async () => {
+    await clearAllOfflineTracks();
+    setDownloads([]);
+    showToast('Cleared all in-app downloads');
+  }, [showToast]);
+
+  const totalDownloadBytes = useMemo(
+    () => downloads.reduce((sum, t) => sum + (Number(t.sizeBytes) || 0), 0),
+    [downloads]
+  );
 
   const value = useMemo(
     () => ({
@@ -225,12 +277,20 @@ export function LibraryProvider({ children }) {
       addRecentSearch,
       removeRecentSearch,
       resetAllData,
+      downloads,
+      downloadProgress,
+      totalDownloadBytes,
+      isDownloaded,
+      downloadTrack,
+      removeDownload,
+      clearDownloads,
     }),
     [
       likedSongs, playlists, followedArtists, savedAlbums, recentlyPlayed, recentSearches,
       toasts, showToast, isLiked, toggleLike, createPlaylist, updatePlaylist, deletePlaylist,
       addTrackToPlaylist, removeTrackFromPlaylist, isFollowingArtist, toggleFollowArtist,
       isAlbumSaved, toggleSaveAlbum, recordRecentlyPlayed, addRecentSearch, removeRecentSearch, resetAllData,
+      downloads, downloadProgress, totalDownloadBytes, isDownloaded, downloadTrack, removeDownload, clearDownloads,
     ]
   );
 

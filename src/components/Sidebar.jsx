@@ -22,7 +22,7 @@ export function Sidebar({
   onNavigate,
   onCreatePlaylist,
 }) {
-  const { likedSongs, playlists, followedArtists, savedAlbums, recentlyPlayed } = useLibrary();
+  const { likedSongs, playlists, followedArtists, savedAlbums, recentlyPlayed, downloads } = useLibrary();
   const { contextName, isPlaying } = usePlayer();
   const [filter, setFilter] = useState('all'); // all | playlists | artists | albums
   const [showSearch, setShowSearch] = useState(false);
@@ -42,6 +42,16 @@ export function Sidebar({
         active: route.view === 'liked',
         playing: isPlaying && contextName === 'Liked Songs',
         onClick: () => onNavigate({ view: 'liked' }),
+      });
+
+      list.push({
+        key: 'downloads',
+        type: 'downloads',
+        title: 'Downloads',
+        sub: `Offline • ${downloads.length} ${downloads.length === 1 ? 'song' : 'songs'}`,
+        active: route.view === 'downloads',
+        playing: isPlaying && contextName === 'Downloads',
+        onClick: () => onNavigate({ view: 'downloads' }),
       });
 
       if (recentlyPlayed.length > 0 && !q) {
@@ -237,6 +247,10 @@ export function Sidebar({
               {item.type === 'liked' ? (
                 <div className="library-thumb liked">
                   <Heart size={20} fill="#fff" color="#fff" />
+                </div>
+              ) : item.type === 'downloads' ? (
+                <div className="library-thumb downloads">
+                  <Download size={20} color="#e3d5b8" />
                 </div>
               ) : item.type === 'recent' ? (
                 <div className="library-thumb recent">

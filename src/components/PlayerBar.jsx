@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1,
   Volume2, Volume1, VolumeX, Heart, Mic2, ListMusic, Maximize2,
-  PanelRight, Loader2, Home, Search, Layers, Plus, LayoutGrid,
+  PanelRight, Loader2, Home, Search, Layers, Plus, LayoutGrid, FastForward,
 } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
@@ -282,14 +282,14 @@ export function PlayerBar({
           </button>
           <button
             className="icon-btn"
-            style={{ color: '#fff' }}
+            style={{ color: '#fff', width: 36, height: 36 }}
             onClick={(e) => {
               e.stopPropagation();
               nextTrack(false);
             }}
             aria-label="Next track"
           >
-            <SkipForward size={20} fill="#fff" color="#fff" />
+            <FastForward size={22} fill="#fff" color="#fff" />
           </button>
           <div className="mobile-mini-progress">
             <div className="mobile-mini-progress-fill" style={{ width: `${pct}%` }} />

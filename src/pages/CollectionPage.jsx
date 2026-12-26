@@ -1,9 +1,10 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { Play, Pause, Shuffle, Heart, Clock, Edit3, Plus, Search, Loader2 } from 'lucide-react';
+import { Play, Pause, Shuffle, Heart, Clock, Edit3, Plus, Search, Loader2, Download, Trash2 } from 'lucide-react';
 import { getCollectionDetail, searchAllMusic } from '../api/musicApi';
 import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
 import { formatDurationVerbose } from '../utils/format';
+import { formatBytes } from '../utils/offlineStore';
 import { extractDominantColor } from '../utils/color';
 import { TrackRow } from '../components/TrackRow';
 import { Artwork } from '../components/Artwork';
@@ -19,6 +20,9 @@ export function CollectionPage({
   const {
     likedSongs,
     recentlyPlayed,
+    downloads,
+    totalDownloadBytes,
+    clearDownloads,
     playlists,
     addTrackToPlaylist,
     isAlbumSaved,
@@ -95,6 +99,12 @@ export function CollectionPage({
     description = 'Your saved full-length songs.';
     tracks = likedSongs;
     gradient = 'linear-gradient(135deg, #450af5 0%, #c4efd9 100%)';
+  } else if (route.view === 'downloads') {
+    title = 'Downloads';
+    typeLabel = 'Offline • Inside App';
+    description = `${downloads.length} songs saved privately inside wavr (${formatBytes(totalDownloadBytes)}). Plays offline without internet.`;
+    tracks = downloads;
+    gradient = 'linear-gradient(135deg, #272219 0%, #8a754f 100%)';
   } else if (route.view === 'recent') {
     title = 'Recently Played';
     typeLabel = 'Smart Playlist';
@@ -197,6 +207,8 @@ export function CollectionPage({
         >
           {route.view === 'liked' ? (
             <Heart size={76} fill="#fff" color="#fff" />
+          ) : route.view === 'downloads' ? (
+            <Download size={76} color="#e3d5b8" />
           ) : route.view === 'recent' ? (
             <Clock size={76} color="#fff" />
           ) : (
@@ -276,6 +288,16 @@ export function CollectionPage({
             onClick={() => onEditPlaylist?.(customPl)}
           >
             <Edit3 size={14} /> Edit details
+          </button>
+        )}
+
+        {route.view === 'downloads' && downloads.length > 0 && (
+          <button
+            className="outline-pill-btn"
+            style={{ gap: 6, color: '#ff7a85', borderColor: 'rgba(255,122,133,0.4)' }}
+            onClick={clearDownloads}
+          >
+            <Trash2 size={14} /> Clear all
           </button>
         )}
 

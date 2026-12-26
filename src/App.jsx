@@ -18,6 +18,7 @@ import { LyricsPage } from './pages/LyricsPage';
 import { LibraryPage } from './pages/LibraryPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { BrowsePage } from './pages/BrowsePage';
+import { useElasticBounce } from './utils/useElasticBounce';
 
 function SpotifyApp() {
   const {
@@ -47,6 +48,7 @@ function SpotifyApp() {
 
   const mainScrollRef = useRef(null);
   const searchInputRef = useRef(null);
+  useElasticBounce(mainScrollRef);
   const historyRef = useRef(history);
   const histIdxRef = useRef(histIdx);
   const backStateRef = useRef({});
@@ -350,6 +352,7 @@ function SpotifyApp() {
         />
 
         <div className="main-scroll" ref={mainScrollRef} onScroll={handleMainScroll}>
+          <div className="bounce-stage">
           <div
             className="ambient-backdrop"
             style={{
@@ -377,6 +380,7 @@ function SpotifyApp() {
 
           {(route.view === 'liked' ||
             route.view === 'recent' ||
+            route.view === 'downloads' ||
             route.view === 'custom_playlist' ||
             route.view === 'api_playlist') && (
             <CollectionPage
@@ -419,6 +423,7 @@ function SpotifyApp() {
               onTintChange={setTintColor}
             />
           )}
+          </div>
         </div>
       </main>
 

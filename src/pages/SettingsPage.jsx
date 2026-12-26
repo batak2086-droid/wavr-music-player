@@ -9,9 +9,10 @@ import { usePlayer } from '../context/PlayerContext';
 import { loadStore, saveStore } from '../utils/storage';
 import { formatTime } from '../utils/format';
 import { isWavrApp, getAppVersion, reloadLatestApp } from '../utils/platform';
+import { formatBytes } from '../utils/offlineStore';
 
 export function SettingsPage({ onTintChange }) {
-  const { likedSongs, playlists, resetAllData, showToast } = useLibrary();
+  const { likedSongs, playlists, downloads, totalDownloadBytes, clearDownloads, resetAllData, showToast } = useLibrary();
   const {
     mediaSessionEnabled, setMediaSessionEnabled,
     lyricsOffset, setLyricsOffset,
@@ -313,10 +314,21 @@ export function SettingsPage({ onTintChange }) {
           <div className="settings-row-left">
             <HardDrive size={20} />
             <div>
-              <div className="settings-row-title">Storage</div>
-              <div className="settings-row-sub">{likedSongs.length} liked songs • {playlists.length} playlists saved locally</div>
+              <div className="settings-row-title">In-App Storage</div>
+              <div className="settings-row-sub">
+                {downloads.length} offline {downloads.length === 1 ? 'song' : 'songs'} ({formatBytes(totalDownloadBytes)}) • {likedSongs.length} liked • {playlists.length} playlists
+              </div>
             </div>
           </div>
+          {downloads.length > 0 && (
+            <button
+              className="outline-pill-btn"
+              style={{ fontSize: 11, padding: '4px 10px', color: '#ff7a85', borderColor: 'rgba(255,122,133,0.4)' }}
+              onClick={clearDownloads}
+            >
+              Clear
+            </button>
+          )}
         </div>
 
         <div className="settings-row">
