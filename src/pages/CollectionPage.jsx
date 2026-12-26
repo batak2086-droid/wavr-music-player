@@ -208,7 +208,7 @@ export function CollectionPage({
           {route.view === 'liked' ? (
             <Heart size={76} fill="#fff" color="#fff" />
           ) : route.view === 'downloads' ? (
-            <Download size={76} color="#e52e3d" />
+            <Download size={76} color="#e3d5b8" />
           ) : route.view === 'recent' ? (
             <Clock size={76} color="#fff" />
           ) : (
@@ -277,7 +277,7 @@ export function CollectionPage({
             onClick={() => toggleSaveAlbum(savedObj)}
             title={saved ? 'Remove from library' : 'Save to library'}
           >
-            <Heart size={24} fill={saved ? '#e52e3d' : 'none'} />
+            <Heart size={24} fill={saved ? '#e3d5b8' : 'none'} />
           </button>
         )}
 

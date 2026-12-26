@@ -255,7 +255,7 @@ export function HomePage({ onNavigate, onTintChange }) {
                     <span className="wavr-bleed-bottom">{t.title}</span>
                     {active && (
                       <span className="wavr-gold-play" style={{ position: 'static', width: 32, height: 32, flexShrink: 0 }}>
-                        <Pause size={14} fill="#ffffff" />
+                        <Pause size={14} fill="#12100d" />
                       </span>
                     )}
                   </div>
@@ -314,7 +314,7 @@ export function HomePage({ onNavigate, onTintChange }) {
           {!user && (
             <button
               className="wavr-download-pill"
-              style={{ background: 'rgba(229, 46, 61, 0.14)', color: '#e52e3d', borderColor: 'rgba(229, 46, 61, 0.35)' }}
+              style={{ background: 'rgba(227, 213, 184, 0.14)', color: '#e3d5b8', borderColor: 'rgba(227, 213, 184, 0.35)' }}
               onClick={openAuthModal}
             >
               <LogIn size={13} />
@@ -343,15 +343,15 @@ export function HomePage({ onNavigate, onTintChange }) {
             marginBottom: 16,
             padding: '10px 14px',
             borderRadius: 14,
-            background: 'rgba(229, 46, 61, 0.14)',
-            border: '1px solid rgba(229, 46, 61, 0.3)',
+            background: 'rgba(227, 213, 184, 0.14)',
+            border: '1px solid rgba(227, 213, 184, 0.3)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: 10,
             fontSize: 13,
             fontWeight: 700,
-            color: '#e52e3d',
+            color: '#e3d5b8',
           }}
         >
           <span>Offline Mode — Playing downloaded songs</span>
@@ -411,7 +411,7 @@ export function HomePage({ onNavigate, onTintChange }) {
                         playing ? togglePlay() : playTrack(hero.tracks[0], hero.tracks, hero.contextName);
                       }}
                     >
-                      {playing ? <Pause size={18} fill="#ffffff" /> : <Play size={18} fill="#ffffff" style={{ marginLeft: 2 }} />}
+                      {playing ? <Pause size={18} fill="#12100d" /> : <Play size={18} fill="#12100d" style={{ marginLeft: 2 }} />}
                     </button>
                   </div>
                 </div>

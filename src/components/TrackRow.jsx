@@ -106,7 +106,7 @@ export function TrackRow({
             toggleLike(track);
           }}
         >
-          <Heart size={15} fill={liked ? '#e52e3d' : 'none'} />
+          <Heart size={15} fill={liked ? '#e3d5b8' : 'none'} />
         </button>
         <span style={{ minWidth: 36, textAlign: 'right' }}>
           {formatTime(track.duration)}

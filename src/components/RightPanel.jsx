@@ -75,7 +75,7 @@ export function RightPanel({
                   onClick={() => toggleLike(currentTrack)}
                   aria-label="Like"
                 >
-                  <Heart size={20} fill={liked ? '#e52e3d' : 'none'} />
+                  <Heart size={20} fill={liked ? '#e3d5b8' : 'none'} />
                 </button>
               </div>
 
@@ -154,7 +154,7 @@ export function RightPanel({
                     <Artwork src={currentTrack.artworkSmall || currentTrack.artwork} alt={currentTrack.title} iconSize={16} />
                   </div>
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: '#e52e3d', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: '#e3d5b8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {currentTrack.title}
                     </div>
                     <div style={{ fontSize: 12, color: '#b3b3b3', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -240,7 +240,7 @@ export function RightPanel({
             {currentTrack && (
               <div style={{ marginTop: 6 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, color: '#e52e3d' }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, color: '#e3d5b8' }}>
                     <InfinityIcon size={15} /> AutoPlay
                   </span>
                   <button
@@ -264,7 +264,7 @@ export function RightPanel({
                       <div style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {t.title}
                       </div>
-                      <div style={{ fontSize: 12, color: '#a69ea0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <div style={{ fontSize: 12, color: '#a6a095', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {t.artist}
                       </div>
                     </div>

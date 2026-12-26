@@ -41,7 +41,7 @@ function SpotifyApp() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [rightPanelMode, setRightPanelMode] = useState(() => loadStore('right_panel', null)); // null | now_playing | queue
   const [searchQuery, setSearchQuery] = useState('');
-  const [tintColor, setTintColor] = useState('rgba(130, 16, 26, 0.58)');
+  const [tintColor, setTintColor] = useState('rgba(30, 50, 100, 0.72)');
   const [scrolled, setScrolled] = useState(false);
   const [dockCompact, setDockCompact] = useState(false);
   const [topbarHidden, setTopbarHidden] = useState(false);

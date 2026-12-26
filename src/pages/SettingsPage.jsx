@@ -79,7 +79,7 @@ export function SettingsPage({ onTintChange }) {
                     borderRadius: '50%',
                     objectFit: 'cover',
                     flexShrink: 0,
-                    border: '2px solid rgba(229, 46, 61, 0.5)',
+                    border: '2px solid rgba(227, 213, 184, 0.5)',
                   }}
                 />
               ) : user ? (
@@ -88,8 +88,8 @@ export function SettingsPage({ onTintChange }) {
                     width: 44,
                     height: 44,
                     borderRadius: '50%',
-                    background: 'linear-gradient(135deg, #ff4d5c 0%, #961420 100%)',
-                    color: '#ffffff',
+                    background: 'linear-gradient(135deg, #eadec4 0%, #9b8458 100%)',
+                    color: '#12100d',
                     fontSize: 19,
                     fontWeight: 900,
                     display: 'flex',
@@ -101,7 +101,7 @@ export function SettingsPage({ onTintChange }) {
                   {(user.displayName || user.email || 'W')[0].toUpperCase()}
                 </div>
               ) : (
-                <User size={22} color="#e52e3d" />
+                <User size={22} color="#e3d5b8" />
               )}
               <div style={{ minWidth: 0 }}>
                 <div className="settings-row-title" style={{ fontSize: 15.5, fontWeight: 800 }}>
@@ -135,7 +135,7 @@ export function SettingsPage({ onTintChange }) {
         <div className="settings-card">
           <div className="settings-row">
             <div className="settings-row-left">
-              <Lock size={20} color="#f5f2f2" />
+              <Lock size={20} color="#f5f2eb" />
               <div>
                 <div className="settings-row-title">Lock screen player</div>
                 <div className="settings-row-sub">
@@ -169,7 +169,7 @@ export function SettingsPage({ onTintChange }) {
                   <div className="settings-row-sub">Version {getAppVersion() || '2.6.0'} — Live Sync Enabled</div>
                 </div>
               </div>
-              <ChevronRight size={18} color="#73696b" />
+              <ChevronRight size={18} color="#706b62" />
             </button>
           )}
 
@@ -184,7 +184,7 @@ export function SettingsPage({ onTintChange }) {
                   </div>
                 </div>
               </div>
-              <ChevronRight size={18} color="#73696b" />
+              <ChevronRight size={18} color="#706b62" />
             </button>
           )}
 
@@ -203,7 +203,7 @@ export function SettingsPage({ onTintChange }) {
                   <div className="settings-row-sub">Copy the web player link to listen with friends</div>
                 </div>
               </div>
-              <ChevronRight size={18} color="#73696b" />
+              <ChevronRight size={18} color="#706b62" />
             </button>
           )}
         </div>
@@ -214,7 +214,7 @@ export function SettingsPage({ onTintChange }) {
         {isWavrApp() ? (
           <button className="settings-row" onClick={reloadLatestApp}>
             <div className="settings-row-left">
-              <RefreshCw size={20} color="#e52e3d" />
+              <RefreshCw size={20} color="#e3d5b8" />
               <div>
                 <div className="settings-row-title">wavr Android App (Live Sync)</div>
                 <div className="settings-row-sub">
@@ -232,7 +232,7 @@ export function SettingsPage({ onTintChange }) {
             style={{ textDecoration: 'none' }}
           >
             <div className="settings-row-left">
-              <Download size={20} color="#e52e3d" />
+              <Download size={20} color="#e3d5b8" />
               <div>
                 <div className="settings-row-title">Download wavr Android App (v2.7)</div>
                 <div className="settings-row-sub">wavr-v2.7.apk • True Fullscreen • Mirror Glass • Native Google Sign-In</div>
@@ -254,7 +254,7 @@ export function SettingsPage({ onTintChange }) {
                 <div className="settings-row-sub">JioSaavn (India 320kbps) → Audius (Global) → LRCLIB</div>
               </div>
             </div>
-            <ChevronRight size={18} color="#73696b" />
+            <ChevronRight size={18} color="#706b62" />
           </div>
         )}
 
@@ -291,7 +291,7 @@ export function SettingsPage({ onTintChange }) {
                 <div className="settings-row-sub">Tap to cycle 320kbps / 160kbps / 96kbps</div>
               </div>
             </div>
-            <span style={{ color: '#e52e3d', fontWeight: 700, fontSize: 13 }}>{quality}</span>
+            <span style={{ color: '#e3d5b8', fontWeight: 700, fontSize: 13 }}>{quality}</span>
           </button>
         )}
 
@@ -304,7 +304,7 @@ export function SettingsPage({ onTintChange }) {
                 <div className="settings-row-sub">Auto-pause playback after a set duration</div>
               </div>
             </div>
-            <span style={{ color: '#e52e3d', fontWeight: 700, fontSize: 13 }}>
+            <span style={{ color: '#e3d5b8', fontWeight: 700, fontSize: 13 }}>
               {sleepRemaining > 0 ? formatTime(sleepRemaining) : 'Off'}
             </span>
           </button>
@@ -313,7 +313,7 @@ export function SettingsPage({ onTintChange }) {
         {matches('autoplay', 'playback', 'similar', 'radio', 'auto') && (
           <div className="settings-row">
             <div className="settings-row-left">
-              <InfinityIcon size={20} color="#e52e3d" />
+              <InfinityIcon size={20} color="#e3d5b8" />
               <div>
                 <div className="settings-row-title">AutoPlay Similar Music</div>
                 <div className="settings-row-sub">Automatically play matching mood & language songs next</div>
@@ -344,11 +344,11 @@ export function SettingsPage({ onTintChange }) {
                   step={0.1}
                   value={lyricsOffset}
                   onChange={(e) => setLyricsOffset(parseFloat(e.target.value))}
-                  style={{ width: '100%', marginTop: 6, accentColor: '#e52e3d' }}
+                  style={{ width: '100%', marginTop: 6, accentColor: '#e3d5b8' }}
                 />
               </div>
             </div>
-            <span style={{ color: '#e52e3d', fontWeight: 700, fontSize: 13, minWidth: 44, textAlign: 'right' }}>
+            <span style={{ color: '#e3d5b8', fontWeight: 700, fontSize: 13, minWidth: 44, textAlign: 'right' }}>
               {lyricsOffset >= 0 ? '+' : ''}{lyricsOffset.toFixed(1)}s
             </span>
           </div>
@@ -380,7 +380,7 @@ export function SettingsPage({ onTintChange }) {
               <div className="settings-row-sub">Export your liked songs & playlists as JSON</div>
             </div>
           </div>
-          <ChevronRight size={18} color="#73696b" />
+          <ChevronRight size={18} color="#706b62" />
         </button>
 
         <div className="settings-row">
@@ -422,7 +422,7 @@ export function SettingsPage({ onTintChange }) {
               <div className="settings-row-sub">Space, ←/→, M, L, S, R, Q, F, /</div>
             </div>
           </div>
-          <ChevronRight size={18} color="#73696b" style={{ transform: showShortcuts ? 'rotate(90deg)' : undefined, transition: 'transform 0.15s' }} />
+          <ChevronRight size={18} color="#706b62" style={{ transform: showShortcuts ? 'rotate(90deg)' : undefined, transition: 'transform 0.15s' }} />
         </button>
 
         {showShortcuts && (

@@ -250,7 +250,7 @@ export function Sidebar({
                 </div>
               ) : item.type === 'downloads' ? (
                 <div className="library-thumb downloads">
-                  <Download size={20} color="#e52e3d" />
+                  <Download size={20} color="#e3d5b8" />
                 </div>
               ) : item.type === 'recent' ? (
                 <div className="library-thumb recent">
@@ -295,7 +295,7 @@ export function Sidebar({
                 <span>App v2.4</span>
               </a>
             ) : (
-              <span style={{ fontSize: 11, color: '#e52e3d', fontWeight: 700 }}>Live Sync Active</span>
+              <span style={{ fontSize: 11, color: '#e3d5b8', fontWeight: 700 }}>Live Sync Active</span>
             )}
             <button
               className="icon-btn"
