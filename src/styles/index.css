@@ -3228,7 +3228,6 @@ input, textarea, select {
   transform: scale(0.968);
   transition-duration: 0.09s;
 }
-}
 
 /* Subtle bottom vignette mask so content softly melts behind the liquid-glass dock */
 @media (max-width: 820px) {
