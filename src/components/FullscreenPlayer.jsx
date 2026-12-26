@@ -1,8 +1,8 @@
 import React, { useEffect, useState, useRef, useMemo } from 'react';
 import {
   Play, Pause, SkipBack, SkipForward, MoreHorizontal, ChevronRight,
-  MessageSquareQuote, Infinity as InfinityIcon, ListMusic, Volume1, Volume2,
-  Share, Loader2, Trash2, Equal, Smartphone, Check, Sparkles,
+  MessageSquareQuote, Infinity as InfinityIcon, ListMusic, Volume1, Volume2, VolumeX,
+  Share, Loader2, Trash2, Equal, Sparkles,
 } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
@@ -500,11 +500,21 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
             </button>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <Volume1 size={16} color="rgba(255,255,255,0.6)" />
-            <div className="slider-wrap" style={{ height: 16 }}>
-              <div className="slider-track" style={{ height: 5, background: 'rgba(255,255,255,0.24)' }}>
-                <div className="slider-fill" style={{ width: `${Math.round(volume * 100)}%`, background: '#fff' }} />
+          <div className="am-volume-row">
+            <button
+              type="button"
+              className="am-vol-btn"
+              onClick={() => {
+                triggerHaptic();
+                setVolume(Math.max(0, Number((Number(volume) - 0.1).toFixed(2))));
+              }}
+              aria-label="Decrease volume"
+            >
+              {volume <= 0.01 ? <VolumeX size={17} /> : <Volume1 size={17} />}
+            </button>
+            <div className="am-vol-slider">
+              <div className="am-vol-track">
+                <div className="am-vol-fill" style={{ width: `${Math.round(volume * 100)}%` }} />
               </div>
               <input
                 type="range"
@@ -514,10 +524,20 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
                 step={0.01}
                 value={volume}
                 aria-label="Volume"
-                onChange={(e) => setVolume(e.target.value)}
+                onChange={(e) => setVolume(parseFloat(e.target.value))}
               />
             </div>
-            <Volume2 size={16} color="rgba(255,255,255,0.6)" />
+            <button
+              type="button"
+              className="am-vol-btn"
+              onClick={() => {
+                triggerHaptic();
+                setVolume(Math.min(1, Number((Number(volume) + 0.1).toFixed(2))));
+              }}
+              aria-label="Increase volume"
+            >
+              <Volume2 size={17} />
+            </button>
           </div>
 
           <div className="am-bottom-dock">
@@ -550,7 +570,7 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
               className={`am-device-pill-btn ${deviceOpen ? 'active' : ''}`}
               onClick={() => { triggerHaptic(); setDeviceOpen((v) => !v); }}
             >
-              <span>This phone{autoPlayEnabled ? ' • AutoPlay' : ''}</span>
+              <span>{quality}{autoPlayEnabled ? ' • AutoPlay' : ''}</span>
             </button>
           </div>
         </div>
@@ -573,13 +593,25 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
               </div>
             </div>
 
-            <div className="am-device-output">
+            <div className="am-device-output am-device-vol-pill">
               <div className="am-device-output-fill" style={{ width: `${Math.round(volume * 100)}%` }} />
               <div className="am-device-output-row">
-                <Smartphone size={18} />
-                <span>This Android Phone</span>
-                <Check size={18} style={{ marginLeft: 'auto' }} />
+                {volume <= 0.01 ? <VolumeX size={18} /> : volume < 0.5 ? <Volume1 size={18} /> : <Volume2 size={18} />}
+                <span>Volume</span>
+                <span style={{ marginLeft: 'auto', opacity: 0.85, fontVariantNumeric: 'tabular-nums' }}>
+                  {Math.round(volume * 100)}%
+                </span>
               </div>
+              <input
+                type="range"
+                className="slider-input"
+                min={0}
+                max={1}
+                step={0.01}
+                value={volume}
+                aria-label="Volume level"
+                onChange={(e) => setVolume(parseFloat(e.target.value))}
+              />
             </div>
 
             <div className="am-device-actions">

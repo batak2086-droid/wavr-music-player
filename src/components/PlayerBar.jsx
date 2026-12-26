@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import {
   Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1,
   Volume2, Volume1, VolumeX, Heart, Mic2, ListMusic, Maximize2,
-  PanelRight, Loader2, Home, Search, FastForward,
+  PanelRight, Loader2, Search, FastForward,
 } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
@@ -407,7 +407,22 @@ export function PlayerBar({
           onClick={() => { triggerHaptic(); onExpandDock?.(); onNavigate({ view: 'home' }); }}
           aria-label="Home"
         >
-          <Home size={24} fill={visualRoundedIdx === 0 ? '#ffffff' : 'none'} strokeWidth={2.1} />
+          {visualRoundedIdx === 0 ? (
+            <svg viewBox="0 0 24 24" width="25" height="25" fill="currentColor" aria-hidden="true">
+              <path
+                d="M12 3.1a1 1 0 0 0-.66.25l-8.9 7.8a.9.9 0 0 0 1.18 1.35l1.38-1.2V19a2 2 0 0 0 2 2h9.99a2 2 0 0 0 2-2v-7.7l1.39 1.2a.9.9 0 0 0 1.18-1.35l-3.06-2.68V5.1a.7.7 0 0 0-.7-.7h-1.4a.7.7 0 0 0-.7.7v.93L12.66 3.35A1 1 0 0 0 12 3.1Zm-1.8 11.4h3.6a.6.6 0 0 1 .6.6V21h-4.8v-5.9a.6.6 0 0 1 .6-.6Z"
+                fillRule="evenodd"
+                clipRule="evenodd"
+              />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M2.8 11.3 12 3.4l9.2 7.9" />
+              <path d="M16.1 6.9V4.8h2.2v4" />
+              <path d="M5.4 9.3V19a1.6 1.6 0 0 0 1.6 1.6h10a1.6 1.6 0 0 0 1.6-1.6V9.3" />
+              <path d="M10.1 20.6v-5.1a.8.8 0 0 1 .8-.8h2.2a.8.8 0 0 1 .8.8v5.1" />
+            </svg>
+          )}
         </button>
 
         <button
