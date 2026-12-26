@@ -18,7 +18,7 @@ export function TopBar({
   tintColor,
 }) {
   const isSettings = route?.view === 'settings';
-  const { user, openAuthModal } = useAuth();
+  const { user } = useAuth();
   const initial = (user?.displayName || user?.email || 'W')[0].toUpperCase();
 
   return (
@@ -40,11 +40,11 @@ export function TopBar({
           </button>
         </div>
 
-        {/* Mobile left glass circle: Back on subpages, User avatar / Sign-in on Home */}
+        {/* Mobile left glass circle: Back on subpages, User avatar -> Settings on Home */}
         <button
           className="glass-circle-btn topbar-center-brand"
-          onClick={isSettings || route?.view !== 'home' ? onBack : openAuthModal}
-          aria-label={isSettings || route?.view !== 'home' ? 'Back' : user ? 'Account' : 'Sign in'}
+          onClick={isSettings || route?.view !== 'home' ? onBack : onOpenSettings}
+          aria-label={isSettings || route?.view !== 'home' ? 'Back' : 'Account & Settings'}
           style={user && route?.view === 'home' ? { overflow: 'hidden', padding: 0 } : undefined}
         >
           {route?.view !== 'home' && canGoBack ? (
@@ -88,18 +88,6 @@ export function TopBar({
       </div>
 
       <div className="topbar-right">
-        <button
-          className="wavr-auth-pill desktop-get-app"
-          onClick={openAuthModal}
-          title={user ? `Signed in as ${user.displayName || user.email}` : 'Sign in with Google'}
-        >
-          {user?.photoURL ? (
-            <img src={user.photoURL} alt="" style={{ width: 20, height: 20, borderRadius: '50%', objectFit: 'cover' }} />
-          ) : (
-            <User size={14} />
-          )}
-          <span>{user ? (user.displayName?.split(' ')[0] || 'Account') : 'Sign in'}</span>
-        </button>
         {!isWavrApp() && (
           <a
             href="/wavr-v2.6.apk"

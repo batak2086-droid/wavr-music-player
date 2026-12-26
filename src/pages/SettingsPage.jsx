@@ -60,6 +60,77 @@ export function SettingsPage({ onTintChange }) {
         />
       </div>
 
+      {/* Top Account Profile Card — shows signed-in name/email/avatar immediately */}
+      {matches('account', 'profile', 'google', 'sign in', 'login', 'signed') && (
+        <div className="settings-card">
+          <div
+            className="settings-row"
+            style={{ cursor: 'pointer' }}
+            onClick={openAuthModal}
+          >
+            <div className="settings-row-left">
+              {user?.photoURL ? (
+                <img
+                  src={user.photoURL}
+                  alt={user.displayName || 'Profile'}
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: '50%',
+                    objectFit: 'cover',
+                    flexShrink: 0,
+                    border: '2px solid rgba(227, 213, 184, 0.5)',
+                  }}
+                />
+              ) : user ? (
+                <div
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: '50%',
+                    background: 'linear-gradient(135deg, #eadec4 0%, #9b8458 100%)',
+                    color: '#12100d',
+                    fontSize: 19,
+                    fontWeight: 900,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  {(user.displayName || user.email || 'W')[0].toUpperCase()}
+                </div>
+              ) : (
+                <User size={22} color="#e3d5b8" />
+              )}
+              <div style={{ minWidth: 0 }}>
+                <div className="settings-row-title" style={{ fontSize: 15.5, fontWeight: 800 }}>
+                  {user ? (user.displayName || 'wavr Listener') : 'Sign in with Google'}
+                </div>
+                <div className="settings-row-sub">
+                  {user ? `${user.email || 'Signed in'} • Google Account` : 'Not signed in — tap to continue'}
+                </div>
+              </div>
+            </div>
+            {user ? (
+              <button
+                type="button"
+                className="outline-pill-btn"
+                style={{ fontSize: 11.5, padding: '5px 12px', color: '#ff7a85', borderColor: 'rgba(255,122,133,0.4)' }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  signOutUser();
+                }}
+              >
+                Sign out
+              </button>
+            ) : (
+              <span className="wavr-download-pill" style={{ padding: '6px 14px' }}>Sign in</span>
+            )}
+          </div>
+        </div>
+      )}
+
       {matches('lock screen', 'player', 'notification', 'media session') && (
         <div className="settings-card">
           <div className="settings-row">
@@ -90,58 +161,30 @@ export function SettingsPage({ onTintChange }) {
       {(matches('updates', 'version') || matches('account', 'library') || matches('listen together', 'share')) && (
         <div className="settings-card">
           {matches('updates', 'version') && (
-            <button className="settings-row" onClick={() => showToast('wavr Web v2.0 is up to date', 'success')}>
+            <button className="settings-row" onClick={() => showToast(`wavr v${getAppVersion() || '2.6.0'} is up to date`, 'success')}>
               <div className="settings-row-left">
                 <RefreshCw size={20} />
                 <div>
                   <div className="settings-row-title">Check for updates</div>
-                  <div className="settings-row-sub">Version 2.0.0 — Full Indian & Global Catalog</div>
+                  <div className="settings-row-sub">Version {getAppVersion() || '2.6.0'} — Live Sync Enabled</div>
                 </div>
               </div>
               <ChevronRight size={18} color="#706b62" />
             </button>
           )}
 
-          {matches('account', 'library', 'playlists', 'liked', 'login', 'google', 'sign in') && (
-            <button
-              className="settings-row"
-              onClick={openAuthModal}
-            >
+          {matches('account', 'integrations', 'library', 'playlists', 'liked', 'google') && (
+            <button className="settings-row" onClick={openAuthModal}>
               <div className="settings-row-left">
-                {user?.photoURL ? (
-                  <img
-                    src={user.photoURL}
-                    alt=""
-                    style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
-                  />
-                ) : (
-                  <User size={20} color="#e3d5b8" />
-                )}
+                <User size={20} />
                 <div>
-                  <div className="settings-row-title">
-                    {user ? (user.displayName || user.email || 'Signed In') : 'Sign in with Google'}
-                  </div>
+                  <div className="settings-row-title">Account & integrations</div>
                   <div className="settings-row-sub">
-                    {user
-                      ? `${user.email || 'Connected'} • Google Account`
-                      : 'Sign in quickly with your Google account'}
+                    {user ? `Signed in as ${user.email || user.displayName}` : 'Not signed in'}
                   </div>
                 </div>
               </div>
-              {user ? (
-                <span
-                  className="outline-pill-btn"
-                  style={{ fontSize: 11, padding: '4px 10px', color: '#ff7a85', borderColor: 'rgba(255,122,133,0.4)' }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    signOutUser();
-                  }}
-                >
-                  Sign out
-                </span>
-              ) : (
-                <span className="wavr-download-pill" style={{ padding: '5px 12px' }}>Google</span>
-              )}
+              <ChevronRight size={18} color="#706b62" />
             </button>
           )}
 

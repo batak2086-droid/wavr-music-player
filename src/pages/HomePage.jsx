@@ -322,7 +322,7 @@ export function HomePage({ onNavigate, onTintChange }) {
           <Play size={10} fill="currentColor" />
         </button>
 
-        {!user ? (
+        {!user && (
           <button
             className="wavr-download-pill"
             style={{ background: 'rgba(227, 213, 184, 0.14)', color: '#e3d5b8', borderColor: 'rgba(227, 213, 184, 0.35)' }}
@@ -330,17 +330,6 @@ export function HomePage({ onNavigate, onTintChange }) {
           >
             <LogIn size={13} />
             <span>Sign in</span>
-          </button>
-        ) : (
-          <button
-            className="wavr-download-pill"
-            style={{ background: 'rgba(255, 255, 255, 0.08)', color: '#f5f2eb', borderColor: 'rgba(255, 255, 255, 0.16)' }}
-            onClick={openAuthModal}
-          >
-            {user.photoURL && (
-              <img src={user.photoURL} alt="" style={{ width: 16, height: 16, borderRadius: '50%', objectFit: 'cover' }} />
-            )}
-            <span>{user.displayName?.split(' ')[0] || 'Account'}</span>
           </button>
         )}
 
@@ -389,7 +378,7 @@ export function HomePage({ onNavigate, onTintChange }) {
       {downloads.length > 0 &&
         renderBleedSection(
           'DOWNLOADED OFFLINE',
-          `${downloads.length} songs saved inside wavr — plays without internet`,
+          `${downloads.length} ${downloads.length === 1 ? 'song' : 'songs'} saved inside wavr — plays without internet`,
           downloads,
           'Downloads'
         )}
