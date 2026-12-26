@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight, Search, X, Bell, User, Download } from 'lucide-react';
+import { isWavrApp } from '../utils/platform';
 
 export function TopBar({
   route,
@@ -75,15 +76,17 @@ export function TopBar({
       </div>
 
       <div className="topbar-right">
-        <a
-          href="/wavr.apk"
-          download="wavr.apk"
-          className="wavr-download-pill desktop-get-app"
-          title="Download wavr.apk for Android"
-        >
-          <Download size={14} />
-          <span>Get App</span>
-        </a>
+        {!isWavrApp() && (
+          <a
+            href="/wavr.apk"
+            download="wavr.apk"
+            className="wavr-download-pill desktop-get-app"
+            title="Download wavr.apk for Android (Live Sync)"
+          >
+            <Download size={14} />
+            <span>Get App</span>
+          </a>
+        )}
         <button
           className="glass-circle-btn"
           onClick={onOpenSettings}

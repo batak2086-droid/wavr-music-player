@@ -4,6 +4,7 @@ import { getHomeFeed } from '../api/musicApi';
 import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
 import { Artwork } from '../components/Artwork';
+import { isWavrApp } from '../utils/platform';
 
 function HeroSkeleton() {
   return (
@@ -174,15 +175,17 @@ export function HomePage({ onNavigate, onTintChange }) {
           <Play size={10} fill="currentColor" />
         </button>
 
-        <a
-          href="/wavr.apk"
-          download="wavr.apk"
-          className="wavr-download-pill"
-          title="Download wavr Android App (v2.0.0 • 105 KB)"
-        >
-          <Download size={13} />
-          <span>Get Android App</span>
-        </a>
+        {!isWavrApp() && (
+          <a
+            href="/wavr.apk"
+            download="wavr.apk"
+            className="wavr-download-pill"
+            title="Download wavr Android App (v2.1.0 Live Sync)"
+          >
+            <Download size={13} />
+            <span>Get Android App</span>
+          </a>
+        )}
       </div>
 
       {/* INDIA'S BIGGEST HITS — Wide Blurred-Glass Hero Cards */}

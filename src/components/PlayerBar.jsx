@@ -8,6 +8,7 @@ import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
 import { formatTime } from '../utils/format';
 import { Artwork } from './Artwork';
+import { triggerHaptic } from '../utils/platform';
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 
@@ -300,7 +301,7 @@ export function PlayerBar({
       <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
         <button
           className={`wavr-orb ${route.view === 'home' ? 'active' : ''}`}
-          onClick={() => onNavigate({ view: 'home' })}
+          onClick={() => { triggerHaptic(); onNavigate({ view: 'home' }); }}
           aria-label="Home"
         >
           <Home size={22} fill={route.view === 'home' ? 'currentColor' : 'none'} strokeWidth={2} />
@@ -308,7 +309,7 @@ export function PlayerBar({
 
         <button
           className={`wavr-orb ${route.view === 'library' || route.view === 'liked' || route.view === 'custom_playlist' || route.view === 'recent' ? 'active' : ''}`}
-          onClick={() => onNavigate({ view: 'library' })}
+          onClick={() => { triggerHaptic(); onNavigate({ view: 'library' }); }}
           aria-label="Your Library"
         >
           <Layers size={21} strokeWidth={2} />
@@ -316,7 +317,7 @@ export function PlayerBar({
 
         <button
           className="wavr-orb orb-add"
-          onClick={() => onCreatePlaylist?.()}
+          onClick={() => { triggerHaptic(); onCreatePlaylist?.(); }}
           aria-label="Create playlist"
         >
           <span className="wavr-orb-add-inner">
@@ -326,7 +327,7 @@ export function PlayerBar({
 
         <button
           className={`wavr-orb ${route.view === 'browse' ? 'active' : ''}`}
-          onClick={() => onNavigate({ view: 'search' })}
+          onClick={() => { triggerHaptic(); onNavigate({ view: 'search' }); }}
           aria-label="Browse categories"
         >
           <LayoutGrid size={21} strokeWidth={2} />
@@ -334,7 +335,7 @@ export function PlayerBar({
 
         <button
           className={`wavr-orb ${route.view === 'search' ? 'active' : ''}`}
-          onClick={() => onNavigate({ view: 'search' })}
+          onClick={() => { triggerHaptic(); onNavigate({ view: 'search' }); }}
           aria-label="Search"
         >
           <Search size={22} strokeWidth={2.2} />

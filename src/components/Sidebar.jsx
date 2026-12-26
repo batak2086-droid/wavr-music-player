@@ -5,6 +5,7 @@ import {
 import { useLibrary } from '../context/LibraryContext';
 import { usePlayer } from '../context/PlayerContext';
 import { Artwork } from './Artwork';
+import { isWavrApp } from '../utils/platform';
 
 export function SpotifyLogo({ size = 26 }) {
   return (
@@ -261,15 +262,19 @@ export function Sidebar({
 
         {!collapsed && (
           <div style={{ padding: '8px 12px 10px 12px', borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-            <a
-              href="/wavr.apk"
-              download="wavr.apk"
-              className="wavr-download-pill"
-              style={{ padding: '5px 11px', fontSize: 11, textDecoration: 'none' }}
-            >
-              <Download size={12} />
-              <span>Android App</span>
-            </a>
+            {!isWavrApp() ? (
+              <a
+                href="/wavr.apk"
+                download="wavr.apk"
+                className="wavr-download-pill"
+                style={{ padding: '5px 11px', fontSize: 11, textDecoration: 'none' }}
+              >
+                <Download size={12} />
+                <span>Android App</span>
+              </a>
+            ) : (
+              <span style={{ fontSize: 11, color: '#e3d5b8', fontWeight: 700 }}>Live Sync Active</span>
+            )}
             <button
               className="icon-btn"
               style={{ width: 24, height: 24 }}

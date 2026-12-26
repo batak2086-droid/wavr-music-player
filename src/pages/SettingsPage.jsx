@@ -7,6 +7,7 @@ import { useLibrary } from '../context/LibraryContext';
 import { usePlayer } from '../context/PlayerContext';
 import { loadStore, saveStore } from '../utils/storage';
 import { formatTime } from '../utils/format';
+import { isWavrApp, getAppVersion, reloadLatestApp } from '../utils/platform';
 
 export function SettingsPage({ onTintChange }) {
   const { likedSongs, playlists, resetAllData, showToast } = useLibrary();
@@ -134,21 +135,36 @@ export function SettingsPage({ onTintChange }) {
 
       <div className="settings-group-label">ANDROID APP</div>
       <div className="settings-card">
-        <a
-          href="/wavr.apk"
-          download="wavr.apk"
-          className="settings-row"
-          style={{ textDecoration: 'none' }}
-        >
-          <div className="settings-row-left">
-            <Download size={20} color="#e3d5b8" />
-            <div>
-              <div className="settings-row-title">Download wavr Android App</div>
-              <div className="settings-row-sub">wavr.apk • v2.0.0 • 105 KB • Full-length standalone player</div>
+        {isWavrApp() ? (
+          <button className="settings-row" onClick={reloadLatestApp}>
+            <div className="settings-row-left">
+              <RefreshCw size={20} color="#e3d5b8" />
+              <div>
+                <div className="settings-row-title">wavr Android App (Live Sync)</div>
+                <div className="settings-row-sub">
+                  v{getAppVersion() || '2.1.0'} • Auto-synced with live website • Tap to refresh
+                </div>
+              </div>
             </div>
-          </div>
-          <span className="wavr-download-pill" style={{ padding: '5px 12px' }}>APK</span>
-        </a>
+            <span className="wavr-download-pill" style={{ padding: '5px 12px' }}>Sync</span>
+          </button>
+        ) : (
+          <a
+            href="/wavr.apk"
+            download="wavr.apk"
+            className="settings-row"
+            style={{ textDecoration: 'none' }}
+          >
+            <div className="settings-row-left">
+              <Download size={20} color="#e3d5b8" />
+              <div>
+                <div className="settings-row-title">Download wavr Android App</div>
+                <div className="settings-row-sub">wavr.apk • v2.1.0 • Live Sync • Auto-updates with website</div>
+              </div>
+            </div>
+            <span className="wavr-download-pill" style={{ padding: '5px 12px' }}>APK</span>
+          </a>
+        )}
       </div>
 
       <div className="settings-group-label">AUDIO QUALITY</div>
