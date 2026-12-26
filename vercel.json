@@ -1,6 +1,6 @@
 {
   "rewrites": [
-    { "source": "/((?!wavr.*\\.apk$).*)", "destination": "/index.html" }
+    { "source": "/((?!wavr.*\\.apk$|sw\\.js$).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
@@ -15,6 +15,13 @@
       "headers": [
         { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" },
         { "key": "Pragma", "value": "no-cache" }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" },
+        { "key": "Service-Worker-Allowed", "value": "/" }
       ]
     },
     {

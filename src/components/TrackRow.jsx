@@ -50,7 +50,7 @@ export function TrackRow({
 
       <div className="track-main-cell">
         <div className="track-thumb">
-          <Artwork src={track.artworkSmall || track.artwork} alt={track.title} iconSize={18} />
+          <Artwork src={track.artworkSmall || track.artwork} alt={track.title} trackId={track.id} iconSize={18} />
         </div>
         <div className="track-titles">
           <div className="track-title-line">

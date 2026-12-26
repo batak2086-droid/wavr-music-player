@@ -96,7 +96,7 @@ export function FullscreenPlayer({ isOpen, mode = 'player', onModeChange, onClos
         {mode !== 'player' ? (
           <div className="am-mini-head">
             <div className="am-mini-art" onClick={() => setMode('player')} style={{ cursor: 'pointer' }}>
-              <Artwork src={currentTrack.artworkSmall || currentTrack.artwork} alt={currentTrack.title} iconSize={20} />
+              <Artwork src={currentTrack.artworkSmall || currentTrack.artwork} alt={currentTrack.title} trackId={currentTrack.id} iconSize={20} />
             </div>
             <div style={{ minWidth: 0, flex: 1, cursor: 'pointer' }} onClick={() => setMode('player')}>
               <div style={{ fontSize: 16, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -130,7 +130,7 @@ export function FullscreenPlayer({ isOpen, mode = 'player', onModeChange, onClos
           <>
             <div className="am-art-stage">
               <div className="am-cover">
-                <Artwork src={currentTrack.artwork} alt={currentTrack.title} iconSize={72} />
+                <Artwork src={currentTrack.artwork} alt={currentTrack.title} trackId={currentTrack.id} iconSize={72} />
               </div>
             </div>
 
@@ -222,7 +222,7 @@ export function FullscreenPlayer({ isOpen, mode = 'player', onModeChange, onClos
                     }}
                   >
                     <div className="am-queue-art">
-                      <Artwork src={t.artworkSmall || t.artwork} alt={t.title} iconSize={16} />
+                      <Artwork src={t.artworkSmall || t.artwork} alt={t.title} trackId={t.id} iconSize={16} />
                     </div>
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -283,7 +283,7 @@ export function FullscreenPlayer({ isOpen, mode = 'player', onModeChange, onClos
                     onClick={() => playAutoPlayTrack(i)}
                   >
                     <div className="am-queue-art">
-                      <Artwork src={t.artworkSmall || t.artwork} alt={t.title} iconSize={16} />
+                      <Artwork src={t.artworkSmall || t.artwork} alt={t.title} trackId={t.id} iconSize={16} />
                     </div>
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>

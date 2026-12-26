@@ -12,6 +12,18 @@ function setOfflineMeta(list) {
   saveStore(META_KEY, list);
 }
 
+async function cacheArtworkSilently(cache, track) {
+  if (!track?.artwork) return;
+  try {
+    const res = await fetch(track.artwork);
+    if (res.ok) {
+      await cache.put(`/offline-art/${encodeURIComponent(track.id)}`, res);
+    }
+  } catch {
+    // Non-critical
+  }
+}
+
 export async function isTrackCachedOffline(trackId) {
   if (!trackId || typeof caches === 'undefined') return false;
   try {
@@ -70,7 +82,9 @@ export async function saveTrackOffline(track, onProgress) {
         })
       );
 
-      // Update internal metadata (kept completely inside the app!)
+      // Also save cover art offline so artwork displays crisply in Airplane Mode!
+      cacheArtworkSilently(cache, track);
+
       const existing = getOfflineMeta().filter((t) => t.id !== track.id);
       const entry = {
         ...track,
@@ -114,6 +128,7 @@ export async function removeTrackOffline(trackId) {
     if (typeof caches !== 'undefined') {
       const cache = await caches.open(CACHE_NAME);
       await cache.delete(`/offline-audio/${encodeURIComponent(trackId)}`);
+      await cache.delete(`/offline-art/${encodeURIComponent(trackId)}`);
     }
   } catch {
     // Ignore

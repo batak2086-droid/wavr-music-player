@@ -411,7 +411,7 @@ export function CollectionPage({
                   }}
                 >
                   <div style={{ width: 42, height: 42, borderRadius: 4, overflow: 'hidden', flexShrink: 0 }}>
-                    <Artwork src={t.artworkSmall || t.artwork} alt={t.title} iconSize={16} />
+                    <Artwork src={t.artworkSmall || t.artwork} alt={t.title} trackId={t.id} iconSize={16} />
                   </div>
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

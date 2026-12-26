@@ -53,7 +53,7 @@ export function PlayerBar({
           {currentTrack ? (
             <>
               <button className="player-art-btn" onClick={onOpenFullscreen} title="Expand player">
-                <Artwork src={currentTrack.artworkSmall || currentTrack.artwork} alt={currentTrack.title} iconSize={22} />
+                <Artwork src={currentTrack.artworkSmall || currentTrack.artwork} alt={currentTrack.title} trackId={currentTrack.id} iconSize={22} />
               </button>
               <div className="player-track-meta">
                 <span
@@ -253,7 +253,7 @@ export function PlayerBar({
       {currentTrack && (
         <div className="mobile-mini-player" onClick={onOpenFullscreen}>
           <div style={{ width: 40, height: 40, borderRadius: 10, overflow: 'hidden', flexShrink: 0, border: '1px solid rgba(255,255,255,0.12)' }}>
-            <Artwork src={currentTrack.artworkSmall || currentTrack.artwork} alt={currentTrack.title} iconSize={16} />
+            <Artwork src={currentTrack.artworkSmall || currentTrack.artwork} alt={currentTrack.title} trackId={currentTrack.id} iconSize={16} />
           </div>
           <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{ fontSize: 13.5, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: '#f5f2eb' }}>

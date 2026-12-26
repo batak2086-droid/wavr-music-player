@@ -18,7 +18,7 @@ export function SongInfoModal({ track, onClose }) {
 
         <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
           <div style={{ width: 76, height: 76, borderRadius: 14, overflow: 'hidden', flexShrink: 0 }}>
-            <Artwork src={track.artwork} alt={track.title} iconSize={28} />
+            <Artwork src={track.artwork} alt={track.title} trackId={track.id} iconSize={28} />
           </div>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 17, fontWeight: 800 }}>{track.title}</div>

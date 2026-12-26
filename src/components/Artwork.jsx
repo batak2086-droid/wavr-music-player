@@ -1,9 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Music } from 'lucide-react';
 import { hashColor } from '../utils/color';
 
-export function Artwork({ src, alt = '', tracks = null, gradient = null, round = false, iconSize = 24, className = '' }) {
-  const [failed, setFailed] = useState(false);
+export function Artwork({ src, alt = '', trackId = null, tracks = null, gradient = null, round = false, iconSize = 24, className = '' }) {
+  const [stage, setStage] = useState(0); // 0 = primary src, 1 = /offline-art/<id>, 2 = music icon
+
+  useEffect(() => {
+    setStage(0);
+  }, [src, trackId]);
 
   // 4-tile mosaic for custom playlists with 4+ tracks
   if (!src && Array.isArray(tracks) && tracks.length >= 4) {
@@ -19,16 +23,22 @@ export function Artwork({ src, alt = '', tracks = null, gradient = null, round =
     }
   }
 
-  const resolvedSrc = src || (Array.isArray(tracks) && tracks[0] ? tracks[0].artwork || tracks[0].artworkSmall : '');
+  const primarySrc = src || (Array.isArray(tracks) && tracks[0] ? tracks[0].artwork || tracks[0].artworkSmall : '');
+  const offlineArtSrc = trackId ? `/offline-art/${encodeURIComponent(trackId)}` : null;
+  const resolvedSrc =
+    stage === 0 ? primarySrc : stage === 1 ? offlineArtSrc : '';
 
-  if (resolvedSrc && !failed) {
+  if (resolvedSrc) {
     return (
       <img
         src={resolvedSrc}
         alt={alt}
         className={className}
         loading="lazy"
-        onError={() => setFailed(true)}
+        onError={() => {
+          if (stage === 0 && offlineArtSrc) setStage(1);
+          else setStage(2);
+        }}
         style={{
           width: '100%',
           height: '100%',

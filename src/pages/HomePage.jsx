@@ -42,16 +42,32 @@ function RingSkeleton() {
 
 export function HomePage({ onNavigate, onTintChange }) {
   const { currentTrack, isPlaying, contextName, playTrack, togglePlay } = usePlayer();
-  const { likedSongs, recentlyPlayed } = useLibrary();
+  const { likedSongs, recentlyPlayed, downloads } = useLibrary();
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
 
   const [feed, setFeed] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
 
   useEffect(() => {
     onTintChange?.('rgba(95, 72, 42, 0.28)');
   }, [onTintChange]);
 
   useEffect(() => {
+    if (!isOnline) {
+      setLoading(false);
+      return;
+    }
     let alive = true;
     setLoading(true);
     getHomeFeed()
@@ -65,7 +81,7 @@ export function HomePage({ onNavigate, onTintChange }) {
         if (alive) setLoading(false);
       });
     return () => { alive = false; };
-  }, []);
+  }, [isOnline]);
 
   const heroCollections = [];
   if (feed?.hindiTrending?.length) {
@@ -230,7 +246,7 @@ export function HomePage({ onNavigate, onTintChange }) {
                 className="wavr-bleed-card"
                 onClick={() => (currentTrack?.id === t.id ? togglePlay() : playTrack(t, items, ctxName))}
               >
-                <Artwork src={t.artwork} alt={t.title} iconSize={34} />
+                <Artwork src={t.artwork} alt={t.title} trackId={t.id} iconSize={34} />
                 <div className="wavr-bleed-overlay">
                   <span className="wavr-bleed-top">{t.artist}</span>
                   <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 6 }}>
@@ -306,18 +322,56 @@ export function HomePage({ onNavigate, onTintChange }) {
 
         {!isWavrApp() && (
           <a
-            href="/wavr-v2.3.apk"
-            download="wavr-v2.3.apk"
+            href="/wavr-v2.4.apk"
+            download="wavr-v2.4.apk"
             className="wavr-download-pill"
-            title="Download wavr Android App (v2.3.0)"
+            title="Download wavr Android App (v2.4.0)"
           >
             <Download size={13} />
-            <span>Get Android App v2.3</span>
+            <span>Get Android App v2.4</span>
           </a>
         )}
       </div>
 
+      {/* Offline Mode Banner + Instant Offline Downloads Shelf */}
+      {!isOnline && (
+        <div
+          style={{
+            marginBottom: 16,
+            padding: '10px 14px',
+            borderRadius: 14,
+            background: 'rgba(227, 213, 184, 0.14)',
+            border: '1px solid rgba(227, 213, 184, 0.3)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            fontSize: 13,
+            fontWeight: 700,
+            color: '#e3d5b8',
+          }}
+        >
+          <span>Offline Mode — Playing downloaded songs</span>
+          <button
+            className="wavr-download-pill"
+            style={{ padding: '4px 10px', fontSize: 11 }}
+            onClick={() => onNavigate({ view: 'downloads' })}
+          >
+            Open Downloads
+          </button>
+        </div>
+      )}
+
+      {downloads.length > 0 &&
+        renderBleedSection(
+          'DOWNLOADED OFFLINE',
+          `${downloads.length} songs saved inside wavr — plays without internet`,
+          downloads,
+          'Downloads'
+        )}
+
       {/* 1. INDIA'S BIGGEST HITS — Wide Blurred-Glass Hero Cards */}
+      {(isOnline || heroCollections.length > 0) && (
       <section className="section-block">
         <div className="wavr-section-head">
           <div>
@@ -363,9 +417,10 @@ export function HomePage({ onNavigate, onTintChange }) {
           </div>
         )}
       </section>
+      )}
 
       {/* 2. COSY SEASON — Circular Gold-Ringed Cards */}
-      {renderRingRow('COSY SEASON', 'Snug music that feels like a hug', cosyRings)}
+      {(isOnline || cosyRings.length > 0) && renderRingRow('COSY SEASON', 'Snug music that feels like a hug', cosyRings)}
 
       {/* 3. Trending — 4-Row Stacked Song Carousel (Screenshot 3!) */}
       {renderStackedList('Trending', feed?.hindiTrending, 'Trending Hindi')}
@@ -374,7 +429,7 @@ export function HomePage({ onNavigate, onTintChange }) {
       {renderAlbumsRow('ALBUMS & SINGLES', 'Curated Indian albums & soundtracks', feed?.featuredAlbums, 'Album')}
 
       {/* 5. YEAR END BANGERS (Screenshot 11!) */}
-      {renderRingRow('YEAR END BANGERS', 'Music to ring in the party!', yearEndRings)}
+      {(isOnline || yearEndRings.length > 0) && renderRingRow('YEAR END BANGERS', 'Music to ring in the party!', yearEndRings)}
 
       {/* 6. NEW RELEASES (Screenshot 10!) */}
       {renderAlbumsRow('NEW RELEASES', 'Fresh romantic & hit albums', feed?.newAlbums, 'Album')}
