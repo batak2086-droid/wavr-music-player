@@ -2,10 +2,11 @@ import React, { useEffect, useState, useRef, useMemo } from 'react';
 import {
   Play, Pause, SkipBack, SkipForward, MoreHorizontal, ChevronRight,
   MessageSquareQuote, Infinity as InfinityIcon, ListMusic, Volume1, Volume2, VolumeX,
-  Share, Loader2, Trash2, Equal, Sparkles,
+  Share, Loader2, Trash2, Equal, Sparkles, Heart, Radio,
 } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
+import { useJam } from '../context/JamContext';
 import { fetchSyncedLyrics } from '../api/musicApi';
 import { formatTime } from '../utils/format';
 import { Artwork } from './Artwork';
@@ -20,7 +21,8 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
     playTrack, playAutoPlayTrack, removeAutoPlayItem, removeFromQueue, clearQueue,
     togglePlay, nextTrack, prevTrack, seek,
   } = usePlayer();
-  const { showToast } = useLibrary();
+  const { showToast, isLiked, toggleLike } = useLibrary();
+  const { isInJam, memberCount, openJamModal } = useJam();
 
   const setMode = (next) => {
     const value = typeof next === 'function' ? next(mode) : next;
@@ -35,7 +37,140 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
   const rafRef = useRef(0);
   const dragYRef = useRef(0);
   const dragStartRef = useRef({ y: 0, t: 0, active: false, moved: false });
+  const coverRef = useRef(null);
+  const coverSwipeRef = useRef({ active: false, x: 0, y: 0, dx: 0, t: 0, locked: '' });
+  const coverRafRef = useRef(0);
+  const lastTapRef = useRef(0);
+  const [coverEnterDir, setCoverEnterDir] = useState(''); // '' | 'next' | 'prev'
+  const [heartBursts, setHeartBursts] = useState([]); // [{ id, x, y }]
   const activeLineRef = useRef(null);
+
+  const liked = currentTrack ? isLiked(currentTrack.id) : false;
+
+  const spawnHeartBurst = (clientX, clientY) => {
+    const rect = coverRef.current?.getBoundingClientRect();
+    const x = rect ? Math.max(24, Math.min(rect.width - 24, clientX - rect.left)) : 140;
+    const y = rect ? Math.max(24, Math.min(rect.height - 24, clientY - rect.top)) : 140;
+    const id = `hb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    setHeartBursts((prev) => [...prev.slice(-3), { id, x, y }]);
+    window.setTimeout(() => {
+      setHeartBursts((prev) => prev.filter((b) => b.id !== id));
+    }, 820);
+  };
+
+  const triggerDoubleTapLike = (e) => {
+    if (!currentTrack) return;
+    const touch = e?.changedTouches?.[0] || e;
+    spawnHeartBurst(touch?.clientX ?? 0, touch?.clientY ?? 0);
+    triggerHaptic();
+    if (!isLiked(currentTrack.id)) {
+      toggleLike(currentTrack);
+    }
+  };
+
+  const handleCoverTouchStart = (e) => {
+    if (e.touches.length !== 1) return;
+    e.stopPropagation();
+    const t = e.touches[0];
+    coverSwipeRef.current = { active: true, x: t.clientX, y: t.clientY, dx: 0, t: Date.now(), locked: '' };
+  };
+
+  const handleCoverTouchMove = (e) => {
+    const st = coverSwipeRef.current;
+    if (!st.active || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    const dx = t.clientX - st.x;
+    const dy = t.clientY - st.y;
+    if (!st.locked && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
+      st.locked = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    }
+    if (st.locked === 'y') {
+      // Let vertical pull-down dismiss bubble straight to the sheet handler!
+      return;
+    }
+    if (st.locked === 'x') {
+      e.stopPropagation();
+      st.dx = dx;
+      if (coverRafRef.current) return;
+      coverRafRef.current = requestAnimationFrame(() => {
+        coverRafRef.current = 0;
+        const el = coverRef.current;
+        if (!el) return;
+        const x = st.dx;
+        const rot = (x * 0.032).toFixed(2);
+        const op = Math.max(0.42, 1 - Math.abs(x) / 380).toFixed(2);
+        el.style.transition = 'none';
+        el.style.transform = `translate3d(${x}px, 0, 0) rotate(${rot}deg)`;
+        el.style.opacity = op;
+      });
+    }
+  };
+
+  const handleCoverTouchEnd = (e) => {
+    const st = coverSwipeRef.current;
+    if (!st.active) return;
+    st.active = false;
+    if (coverRafRef.current) {
+      cancelAnimationFrame(coverRafRef.current);
+      coverRafRef.current = 0;
+    }
+    const el = coverRef.current;
+
+    if (st.locked === 'x') {
+      e.stopPropagation();
+      const dt = Math.max(1, Date.now() - st.t);
+      const velocity = Math.abs(st.dx) / dt;
+      if (st.dx < -72 || (st.dx < -35 && velocity > 0.45)) {
+        triggerHaptic();
+        if (el) {
+          el.style.transition = 'transform 0.18s ease-in, opacity 0.18s ease-in';
+          el.style.transform = 'translate3d(-115%, 0, 0) rotate(-6deg)';
+          el.style.opacity = '0';
+        }
+        window.setTimeout(() => {
+          setCoverEnterDir('next');
+          nextTrack(false);
+          if (el) {
+            el.style.transition = '';
+            el.style.transform = '';
+            el.style.opacity = '';
+          }
+        }, 170);
+      } else if (st.dx > 72 || (st.dx > 35 && velocity > 0.45)) {
+        triggerHaptic();
+        if (el) {
+          el.style.transition = 'transform 0.18s ease-in, opacity 0.18s ease-in';
+          el.style.transform = 'translate3d(115%, 0, 0) rotate(6deg)';
+          el.style.opacity = '0';
+        }
+        window.setTimeout(() => {
+          setCoverEnterDir('prev');
+          prevTrack();
+          if (el) {
+            el.style.transition = '';
+            el.style.transform = '';
+            el.style.opacity = '';
+          }
+        }, 170);
+      } else if (el) {
+        el.style.transition = 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease';
+        el.style.transform = 'translate3d(0, 0, 0) rotate(0deg)';
+        el.style.opacity = '1';
+      }
+      return;
+    }
+
+    // Double-tap heart burst detection when user didn't drag!
+    if (!st.locked) {
+      const now = Date.now();
+      if (now - lastTapRef.current < 280) {
+        lastTapRef.current = 0;
+        triggerDoubleTapLike(e);
+      } else {
+        lastTapRef.current = now;
+      }
+    }
+  };
 
   const resetSheetStyle = (animate = false) => {
     const el = sheetRef.current;
@@ -235,6 +370,7 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
         <div className="am-bg" style={{ backgroundImage: `url("${currentTrack.artwork}")` }} />
       )}
       <div className="am-scrim" />
+      <div className="am-adaptive-glow" aria-hidden="true" />
 
       <div className="am-inner">
         <div className="am-handle" onClick={animateClose} title="Swipe down or tap to close" />
@@ -276,8 +412,31 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
         {mode === 'player' && (
           <div key="mode-player" className="am-mode-panel">
             <div className="am-art-stage">
-              <div className="am-cover">
+              <div
+                ref={coverRef}
+                key={`cover_${currentTrack.id}`}
+                className={`am-cover ${coverEnterDir ? `swipe-in-${coverEnterDir}` : ''}`}
+                onTouchStart={handleCoverTouchStart}
+                onTouchMove={handleCoverTouchMove}
+                onTouchEnd={handleCoverTouchEnd}
+                onTouchCancel={handleCoverTouchEnd}
+                onDoubleClick={triggerDoubleTapLike}
+                onAnimationEnd={() => {
+                  if (coverEnterDir) setCoverEnterDir('');
+                }}
+              >
                 <Artwork src={currentTrack.artwork} alt={currentTrack.title} trackId={currentTrack.id} iconSize={72} />
+                {heartBursts.map((b) => (
+                  <span
+                    key={b.id}
+                    className="am-heart-burst"
+                    style={{ left: b.x, top: b.y }}
+                    aria-hidden="true"
+                  >
+                    <Heart size={76} fill="#e3d5b8" color="#fff6df" strokeWidth={1.5} />
+                    <i /><i /><i /><i /><i /><i />
+                  </span>
+                ))}
               </div>
             </div>
 
@@ -286,6 +445,13 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
                 <div className="am-track-title">{currentTrack.title}</div>
                 <div className="am-track-artist">{currentTrack.artist}</div>
               </div>
+              <button
+                className={`am-circle-btn ${liked ? 'liked' : ''}`}
+                onClick={() => { triggerHaptic(); toggleLike(currentTrack); }}
+                aria-label={liked ? 'Remove from Liked Songs' : 'Like song'}
+              >
+                <Heart size={18} fill={liked ? '#e3d5b8' : 'none'} color={liked ? '#e3d5b8' : '#ffffff'} />
+              </button>
               <button
                 className="am-circle-btn"
                 onClick={(e) => onOpenMenu?.(e, currentTrack, null)}
@@ -564,13 +730,21 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
               <ListMusic size={21} />
             </button>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'center', marginTop: -2 }}>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginTop: -2 }}>
             <button
               type="button"
               className={`am-device-pill-btn ${deviceOpen ? 'active' : ''}`}
               onClick={() => { triggerHaptic(); setDeviceOpen((v) => !v); }}
             >
               <span>{quality}{autoPlayEnabled ? ' • AutoPlay' : ''}</span>
+            </button>
+            <button
+              type="button"
+              className={`am-device-pill-btn jam-inline-pill ${isInJam ? 'active' : ''}`}
+              onClick={openJamModal}
+            >
+              {isInJam ? <span className="jam-live-dot" /> : <Radio size={12} />}
+              <span>{isInJam ? `Jam • ${memberCount || 1}` : 'Jam'}</span>
             </button>
           </div>
         </div>

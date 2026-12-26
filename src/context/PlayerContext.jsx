@@ -3,6 +3,7 @@ import { loadStore, saveStore } from '../utils/storage';
 import { useLibrary } from './LibraryContext';
 import { searchAllMusic, getAutoPlayTracks } from '../api/musicApi';
 import { getOfflineAudioUrl } from '../utils/offlineStore';
+import { extractAdaptiveRgb } from '../utils/color';
 
 const PlayerContext = createContext(null);
 
@@ -51,7 +52,28 @@ export function PlayerProvider({ children }) {
   const [autoPlayEnabled, setAutoPlayEnabledState] = useState(() => loadStore('autoplay_enabled', true));
   const [autoPlayQueue, setAutoPlayQueue] = useState([]);
   const [autoPlayLoading, setAutoPlayLoading] = useState(false);
+  const [adaptiveRgb, setAdaptiveRgb] = useState('227, 213, 184');
   const playedIdsRef = useRef(new Set());
+
+  // Feature #7: Live Adaptive Color Glow derived from current song's cover art
+  useEffect(() => {
+    let alive = true;
+    const apply = (tuple) => {
+      if (!alive) return;
+      setAdaptiveRgb(tuple);
+      const rootStyle = document.documentElement.style;
+      rootStyle.setProperty('--adaptive-rgb', tuple);
+      rootStyle.setProperty('--adaptive-glow', `rgba(${tuple}, 0.48)`);
+      rootStyle.setProperty('--adaptive-soft', `rgba(${tuple}, 0.16)`);
+    };
+    if (!currentTrack) {
+      apply('227, 213, 184');
+      return () => { alive = false; };
+    }
+    const src = currentTrack.artworkSmall || currentTrack.artwork || '';
+    extractAdaptiveRgb(src, currentTrack.title || currentTrack.id).then(apply);
+    return () => { alive = false; };
+  }, [currentTrack?.id, currentTrack?.artwork, currentTrack?.artworkSmall, currentTrack?.title]);
 
   useEffect(() => saveStore('volume', volume), [volume]);
   useEffect(() => saveStore('shuffle', shuffle), [shuffle]);
@@ -274,6 +296,55 @@ export function PlayerProvider({ children }) {
       // Ignore if metadata not loaded
     }
   }, [duration]);
+
+  // Feature #4: Remote sync helper for Live Listening Room ("Jam Together")
+  const syncPlaybackFromRemote = useCallback(async ({ track, isPlaying: shouldPlay, position = 0 }) => {
+    const audio = audioRef.current;
+    if (!audio || !track?.id) return;
+
+    const sameTrack = currentTrack?.id === track.id;
+    const targetTime = Math.max(0, Number(position) || 0);
+
+    if (!sameTrack) {
+      setOriginalList((prev) => (prev.length ? prev : [track]));
+      setContextTracks((prev) => (prev.length ? prev : [track]));
+      setContextIndex(0);
+      setContextName('Jam Together');
+      await loadAndPlay(track, Boolean(shouldPlay));
+
+      const applySeekWhenReady = () => {
+        try {
+          if (targetTime > 0.5 && audio.duration > 0) {
+            audio.currentTime = Math.min(targetTime, Math.max(0, audio.duration - 0.5));
+            setCurrentTime(audio.currentTime);
+          }
+        } catch {
+          // Ignore
+        }
+      };
+
+      if (audio.readyState >= 1) applySeekWhenReady();
+      else audio.addEventListener('loadedmetadata', applySeekWhenReady, { once: true });
+      return;
+    }
+
+    const drift = Math.abs((audio.currentTime || 0) - targetTime);
+    if (drift > 1.8 && Number.isFinite(targetTime)) {
+      try {
+        audio.currentTime = audio.duration > 0 ? Math.min(targetTime, Math.max(0, audio.duration - 0.5)) : targetTime;
+        setCurrentTime(audio.currentTime);
+      } catch {
+        // Ignore
+      }
+    }
+
+    if (shouldPlay && audio.paused) {
+      audio.play().then(() => setIsPlaying(true)).catch(() => {});
+    } else if (!shouldPlay && !audio.paused) {
+      audio.pause();
+      setIsPlaying(false);
+    }
+  }, [currentTrack?.id, loadAndPlay]);
 
   const setVolume = useCallback((val) => {
     const v = Math.max(0, Math.min(1, Number(val)));
@@ -703,6 +774,8 @@ export function PlayerProvider({ children }) {
       autoPlayLoading,
       playAutoPlayTrack,
       removeAutoPlayItem,
+      adaptiveRgb,
+      syncPlaybackFromRemote,
     }),
     [
       currentTrack, isPlaying, isLoading, errorMsg, currentTime, duration, buffered,
@@ -712,7 +785,7 @@ export function PlayerProvider({ children }) {
       moveQueueItem, clearQueue, lyricsOffset, setLyricsOffset, mediaSessionEnabled,
       setMediaSessionEnabled, sleepRemaining, setSleepTimer, startRadio,
       autoPlayEnabled, setAutoPlayEnabled, toggleAutoPlay, autoPlayQueue, autoPlayLoading,
-      playAutoPlayTrack, removeAutoPlayItem,
+      playAutoPlayTrack, removeAutoPlayItem, adaptiveRgb, syncPlaybackFromRemote,
     ]
   );
 

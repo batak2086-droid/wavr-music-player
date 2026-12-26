@@ -97,6 +97,46 @@ export function extractDominantColor(imageUrl, fallbackKey = '') {
   });
 }
 
+const rgbCache = new Map();
+
+function hexToRgbTuple(hex = '#e3d5b8') {
+  const clean = hex.replace('#', '').trim();
+  if (clean.length === 6) {
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) return `${r}, ${g}, ${b}`;
+  }
+  return '227, 213, 184';
+}
+
+export async function extractAdaptiveRgb(imageUrl, fallbackKey = '') {
+  const cacheKey = imageUrl || fallbackKey || 'default';
+  if (rgbCache.has(cacheKey)) return rgbCache.get(cacheKey);
+  try {
+    const col = await extractDominantColor(imageUrl, fallbackKey);
+    const match = col.match(/rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/i);
+    if (match) {
+      let r = Number(match[1]);
+      let g = Number(match[2]);
+      let b = Number(match[3]);
+      // Slightly boost saturation so ambient glow feels alive against obsidian black
+      const avg = (r + g + b) / 3;
+      r = Math.max(0, Math.min(255, Math.round(avg + (r - avg) * 1.28)));
+      g = Math.max(0, Math.min(255, Math.round(avg + (g - avg) * 1.28)));
+      b = Math.max(0, Math.min(255, Math.round(avg + (b - avg) * 1.28)));
+      const tuple = `${r}, ${g}, ${b}`;
+      rgbCache.set(cacheKey, tuple);
+      return tuple;
+    }
+    const tuple = hexToRgbTuple(col);
+    rgbCache.set(cacheKey, tuple);
+    return tuple;
+  } catch {
+    return '227, 213, 184';
+  }
+}
+
 export const PLAYLIST_GRADIENTS = [
   'linear-gradient(135deg, #450af5 0%, #c4efd9 100%)',
   'linear-gradient(135deg, #1db954 0%, #191414 100%)',

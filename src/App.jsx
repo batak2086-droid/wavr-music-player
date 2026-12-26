@@ -22,7 +22,24 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { AuthModal } from './components/AuthModal';
 import { NativeAuthScreen } from './components/NativeAuthScreen';
 import { SplashIntro } from './components/SplashIntro';
+import { JamProvider, useJam } from './context/JamContext';
+import { JamModal } from './components/JamModal';
 import { useElasticBounce } from './utils/useElasticBounce';
+
+function JamReactionsOverlay() {
+  const { reactions } = useJam();
+  if (!reactions || reactions.length === 0) return null;
+  return (
+    <div className="jam-reactions-layer" aria-hidden="true">
+      {reactions.map((r) => (
+        <div key={r.id} className="jam-floating-react" style={{ left: `${r.x}%` }}>
+          <span className="jam-floating-emoji">{r.emoji}</span>
+          {r.name && <span className="jam-floating-name">{r.name}</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function SpotifyApp() {
   const {
@@ -30,9 +47,11 @@ function SpotifyApp() {
     addTrackToPlaylist, toggleLike,
   } = useLibrary();
   const { authModalOpen, openAuthModal, closeAuthModal } = useAuth();
+  const { jamModalOpen, closeJamModal } = useJam();
   const {
     currentTrack, currentTime, duration, togglePlay, seek,
     nextTrack, prevTrack, toggleMute, toggleShuffle, cycleRepeat,
+    adaptiveRgb,
   } = usePlayer();
 
   const [history, setHistory] = useState([{ view: 'home' }]);
@@ -69,6 +88,7 @@ function SpotifyApp() {
     songInfoTrack,
     playlistModalOpen: playlistModal.open,
     authModalOpen,
+    jamModalOpen,
     fullscreenOpen,
     fullscreenMode,
   };
@@ -142,6 +162,10 @@ function SpotifyApp() {
     }
     if (st.authModalOpen) {
       closeAuthModal();
+      return true;
+    }
+    if (st.jamModalOpen) {
+      closeJamModal();
       return true;
     }
     if (st.fullscreenOpen) {
@@ -408,8 +432,10 @@ function SpotifyApp() {
           <div
             className="ambient-backdrop"
             style={{
-              background: `linear-gradient(180deg, ${tintColor} 0%, rgba(18, 18, 18, 0) 100%)`,
-              height: route.view === 'lyrics' ? '100%' : '320px',
+              background: currentTrack
+                ? `linear-gradient(180deg, rgba(${adaptiveRgb}, 0.56) 0%, rgba(18, 18, 18, 0) 100%)`
+                : `linear-gradient(180deg, ${tintColor} 0%, rgba(18, 18, 18, 0) 100%)`,
+              height: route.view === 'lyrics' ? '100%' : '360px',
             }}
           />
 
@@ -547,6 +573,10 @@ function SpotifyApp() {
 
       <AuthModal />
 
+      <JamModal />
+
+      <JamReactionsOverlay />
+
       {toasts.length > 0 && (
         <div className="toast-stack" role="status" aria-live="polite">
           {toasts.map((t) => (
@@ -574,8 +604,10 @@ export default function App() {
     <LibraryProvider>
       <AuthProvider>
         <PlayerProvider>
-          <SpotifyApp />
-          <SplashIntro />
+          <JamProvider>
+            <SpotifyApp />
+            <SplashIntro />
+          </JamProvider>
         </PlayerProvider>
       </AuthProvider>
     </LibraryProvider>

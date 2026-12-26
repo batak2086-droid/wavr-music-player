@@ -1,7 +1,8 @@
 import React from 'react';
-import { ChevronLeft, ChevronRight, Search, X, Bell, User, Download } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Search, X, Bell, User, Download, Radio } from 'lucide-react';
 import { isWavrApp } from '../utils/platform';
 import { useAuth } from '../context/AuthContext';
+import { useJam } from '../context/JamContext';
 
 export function TopBar({
   route,
@@ -20,6 +21,7 @@ export function TopBar({
 }) {
   const isSettings = route?.view === 'settings';
   const { user } = useAuth();
+  const { isInJam, openJamModal } = useJam();
   const initial = (user?.displayName || user?.email || 'W')[0].toUpperCase();
 
   return (
@@ -100,6 +102,15 @@ export function TopBar({
             <span>Get App v2.7</span>
           </a>
         )}
+        <button
+          className={`glass-circle-btn jam-topbar-btn ${isInJam ? 'live' : ''}`}
+          onClick={openJamModal}
+          title={isInJam ? 'Live Jam Active' : 'Jam Together'}
+          aria-label="Jam Together"
+        >
+          <Radio size={17} color={isInJam ? '#e3d5b8' : '#f5f2eb'} />
+          {isInJam && <span className="jam-topbar-dot" />}
+        </button>
         <button
           className="glass-circle-btn"
           onClick={onOpenSettings}
