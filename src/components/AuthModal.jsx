@@ -134,7 +134,7 @@ export function AuthModal() {
 
             {isWavrApp() && (
               <div className="auth-hint">
-                Opens a secure in-app Google sheet and returns straight back into wavr.
+                Pick your Google account directly inside wavr — no browser redirect.
               </div>
             )}
 
