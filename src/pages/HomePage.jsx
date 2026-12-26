@@ -306,13 +306,13 @@ export function HomePage({ onNavigate, onTintChange }) {
 
         {!isWavrApp() && (
           <a
-            href="/wavr.apk"
-            download="wavr.apk"
+            href="/wavr-v2.2.apk"
+            download="wavr-v2.2.apk"
             className="wavr-download-pill"
-            title="Download wavr Android App (v2.1.0 Live Sync)"
+            title="Download wavr Android App (v2.2.0 Live Sync)"
           >
             <Download size={13} />
-            <span>Get Android App</span>
+            <span>Get Android App v2.2</span>
           </a>
         )}
       </div>

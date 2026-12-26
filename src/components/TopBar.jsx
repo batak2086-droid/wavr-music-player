@@ -78,13 +78,13 @@ export function TopBar({
       <div className="topbar-right">
         {!isWavrApp() && (
           <a
-            href="/wavr.apk"
-            download="wavr.apk"
+            href="/wavr-v2.2.apk"
+            download="wavr-v2.2.apk"
             className="wavr-download-pill desktop-get-app"
-            title="Download wavr.apk for Android (Live Sync)"
+            title="Download wavr-v2.2.apk for Android (Live Sync)"
           >
             <Download size={14} />
-            <span>Get App</span>
+            <span>Get App v2.2</span>
           </a>
         )}
         <button

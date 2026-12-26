@@ -1,6 +1,6 @@
 {
   "rewrites": [
-    { "source": "/((?!wavr\\.apk$).*)", "destination": "/index.html" }
+    { "source": "/((?!wavr.*\\.apk$).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
@@ -24,10 +24,9 @@
       ]
     },
     {
-      "source": "/wavr.apk",
+      "source": "/(.*)\\.apk",
       "headers": [
         { "key": "Content-Type", "value": "application/vnd.android.package-archive" },
-        { "key": "Content-Disposition", "value": "attachment; filename=\"wavr.apk\"" },
         { "key": "Cache-Control", "value": "no-cache, must-revalidate" }
       ]
     }
