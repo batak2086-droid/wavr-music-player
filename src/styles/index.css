@@ -2418,9 +2418,16 @@ input, textarea, select {
     padding: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 6px) 14px 10px 14px;
     height: auto;
     min-height: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 62px);
-    background: linear-gradient(180deg, rgba(7, 7, 6, 0.86) 0%, rgba(7, 7, 6, 0.42) 72%, rgba(7, 7, 6, 0) 100%);
+    background: transparent;
     will-change: transform, opacity;
-    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, background-color 0.25s ease;
+  }
+
+  .topbar.scrolled {
+    background: linear-gradient(180deg, rgba(7, 7, 6, 0.72) 0%, rgba(7, 7, 6, 0.28) 72%, rgba(7, 7, 6, 0) 100%);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: none;
   }
 
   .topbar.topbar-hidden {
@@ -2431,6 +2438,11 @@ input, textarea, select {
 
   .main-scroll {
     padding-top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 66px) !important;
+  }
+
+  .ambient-backdrop {
+    top: calc(-66px - var(--safe-top, env(safe-area-inset-top, 0px)) - 120px) !important;
+    min-height: calc(480px + var(--safe-top, env(safe-area-inset-top, 0px)) + 120px) !important;
   }
 
   .topbar-center-brand {
