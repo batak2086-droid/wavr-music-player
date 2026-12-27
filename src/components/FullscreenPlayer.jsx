@@ -323,10 +323,9 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
         const el = sheetRef.current;
         if (!el) return;
         const y = dragYRef.current;
-        const progress = Math.min(1, y / 360);
+        const progress = Math.min(1, y / 380);
         el.style.transition = 'none';
-        el.style.transform = `translate3d(0, ${y}px, 0) scale(${(1 - progress * 0.085).toFixed(3)})`;
-        el.style.borderRadius = `${Math.round(progress * 38)}px`;
+        el.style.transform = `translate3d(0, ${y}px, 0) scale(${(1 - progress * 0.06).toFixed(3)})`;
       });
     } else if (dragStartRef.current.moved) {
       dragYRef.current = 0;
@@ -334,7 +333,6 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
       if (el) {
         el.style.transition = 'none';
         el.style.transform = 'translate3d(0, 0, 0) scale(1)';
-        el.style.borderRadius = '0px';
       }
     }
   };
@@ -427,30 +425,14 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
   };
 
   const effectiveClosing = closing || isClosing;
-  let minimizeVars = undefined;
-  {
-    const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
-    const vw = typeof window !== 'undefined' ? window.innerWidth : 390;
-    const miniEl = typeof document !== 'undefined' ? document.querySelector('.mobile-mini-player') : null;
-    const rect = miniEl?.getBoundingClientRect?.();
-    const targetTop = Math.round(rect && rect.height > 0 ? rect.top : vh - 144);
-    const targetH = Math.round(rect && rect.height > 0 ? rect.height : 60);
-    const targetLeft = Math.round(rect && rect.width > 0 ? rect.left : 16);
-    const targetRight = Math.round(rect && rect.width > 0 ? Math.max(0, vw - rect.right) : 16);
-    const targetBottom = Math.round(Math.max(0, vh - (targetTop + targetH)));
-    const startY = Math.round(dragYRef.current || 0);
-    const startScale = Number((1 - Math.min(1, startY / 420) * 0.06).toFixed(3));
-    const startRadius = Math.round(Math.min(1, startY / 360) * 34);
-    minimizeVars = {
-      '--clip-top': `${Math.max(0, targetTop)}px`,
-      '--clip-right': `${targetRight}px`,
-      '--clip-bottom': `${targetBottom}px`,
-      '--clip-left': `${targetLeft}px`,
-      '--min-start-y': `${startY}px`,
-      '--min-start-scale': `${startScale}`,
-      '--min-start-radius': `${startRadius}px`,
-    };
-  }
+  const startY = Math.round(dragYRef.current || 0);
+  const startScale = Number((1 - Math.min(1, startY / 380) * 0.06).toFixed(3));
+  const minimizeVars = effectiveClosing
+    ? {
+        '--min-start-y': `${startY}px`,
+        '--min-start-scale': `${startScale}`,
+      }
+    : undefined;
 
   return (
     <div

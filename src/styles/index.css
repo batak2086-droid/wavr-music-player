@@ -2916,12 +2916,15 @@ input, textarea, select {
 
 .am-bg {
   position: absolute;
-  inset: -60px;
+  inset: -48px;
   background-size: cover;
   background-position: center;
-  filter: blur(64px) saturate(1.2) brightness(0.48);
-  transform: translate3d(0, 0, 0) scale(1.1);
+  filter: blur(42px) saturate(1.22) brightness(0.46);
+  transform: translate3d(0, 0, 0) scale(1.12);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   will-change: transform;
+  contain: strict;
   z-index: 0;
 }
 
@@ -4969,28 +4972,12 @@ input, textarea, select {
   color: #efe2c4;
 }
 
-/* ==================== SILKY iOS-STYLE CLIP-PATH MINIMIZE & EXPAND MORPH ==================== */
+/* ==================== 120FPS COMPOSITOR-ONLY MINIMIZE & EXPAND (ZERO LAG!) ==================== */
+/* Uses ONLY transform + opacity — zero clip-path / border-radius CPU repaints! */
 @keyframes amExpandFromPill {
   0% {
-    opacity: 0.45;
-    clip-path: inset(var(--clip-top, calc(100% - 144px)) var(--clip-right, 16px) var(--clip-bottom, 84px) var(--clip-left, 16px) round 36px);
-    transform: translate3d(0, 12px, 0) scale(0.985);
-  }
-  58% {
-    opacity: 1;
-    clip-path: inset(0px 0px 0px 0px round 16px);
-  }
-  100% {
-    opacity: 1;
-    clip-path: inset(0px 0px 0px 0px round 0px);
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-@keyframes amExpandInner {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 32px, 0) scale(0.94);
+    opacity: 0.6;
+    transform: translate3d(0, 88%, 0) scale(0.92);
   }
   100% {
     opacity: 1;
@@ -5001,42 +4988,42 @@ input, textarea, select {
 @keyframes amMinimizeToPill {
   0% {
     opacity: 1;
-    clip-path: inset(0px 0px 0px 0px round var(--min-start-radius, 0px));
     transform: translate3d(0, var(--min-start-y, 0px), 0) scale(var(--min-start-scale, 1));
-  }
-  52% {
-    opacity: 0.96;
-    clip-path: inset(calc(var(--clip-top, 78%) * 0.58) 12px calc(var(--clip-bottom, 84px) * 0.65) 12px round 36px);
-    transform: translate3d(0, calc(var(--min-start-y, 0px) * 0.35), 0) scale(0.975);
   }
   100% {
     opacity: 0;
-    clip-path: inset(var(--clip-top, calc(100% - 144px)) var(--clip-right, 16px) var(--clip-bottom, 84px) var(--clip-left, 16px) round 36px);
-    transform: translate3d(0, 0, 0) scale(0.965);
+    transform: translate3d(0, 82%, 0) scale(0.86);
   }
 }
 
 .am-player {
-  transform-origin: center center;
-  animation: amExpandFromPill 0.44s cubic-bezier(0.22, 1, 0.36, 1) both !important;
-  will-change: transform, opacity, clip-path;
+  transform-origin: center bottom;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  contain: layout style paint;
+  animation: amExpandFromPill 0.32s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  will-change: transform, opacity;
 }
 
 .am-player .am-inner {
-  animation: amExpandInner 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+  animation: none !important;
   will-change: transform, opacity;
 }
 
 .am-player.closing {
-  animation: amMinimizeToPill 0.42s cubic-bezier(0.28, 0.72, 0.22, 1) forwards !important;
+  animation: amMinimizeToPill 0.27s cubic-bezier(0.32, 0.72, 0, 1) forwards !important;
   pointer-events: none;
 }
 
-.am-player.closing .am-inner {
+.am-player.closing .am-adaptive-glow,
+.am-player.dragging .am-adaptive-glow {
   animation: none !important;
+}
+
+.am-player.closing .am-inner {
   opacity: 0;
-  transform: translate3d(0, 42px, 0) scale(0.88);
-  transition: opacity 0.2s cubic-bezier(0.4, 0, 1, 1), transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+  transform: translate3d(0, 22px, 0) scale(0.94);
+  transition: opacity 0.14s ease-out, transform 0.22s ease-out;
 }
 
 .am-player.dragging {
@@ -5048,13 +5035,13 @@ input, textarea, select {
 }
 
 @keyframes miniCatchBounce {
-  0% { transform: scale(0.95) translate3d(0, 6px, 0); }
-  52% { transform: scale(1.028) translate3d(0, -2px, 0); }
-  100% { transform: scale(1) translate3d(0, 0, 0); }
+  0% { transform: translate3d(0, 6px, 0) scale(0.96); }
+  55% { transform: translate3d(0, -2px, 0) scale(1.022); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
 }
 
 .mobile-mini-player.mini-catch {
-  animation: miniCatchBounce 0.44s cubic-bezier(0.22, 1.18, 0.36, 1) 0.18s both !important;
+  animation: miniCatchBounce 0.34s cubic-bezier(0.22, 1.15, 0.36, 1) 0.1s both !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
