@@ -33,9 +33,29 @@ export function LyricsPage({ onTintChange }) {
   const copyAll = async () => {
     const body = data.synced.length > 0 ? data.synced.map((l) => l.text).join('\n') : data.plain;
     if (!body) return;
+    const text = `${currentTrack.title} — ${currentTrack.artist}\n\n${body}`;
     try {
-      await navigator.clipboard.writeText(`${currentTrack.title} — ${currentTrack.artist}\n\n${body}`);
-      showToast('Full lyrics copied!', 'success');
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        showToast('Full lyrics copied!', 'success');
+        return;
+      }
+    } catch {
+      // Fallback below for Android WebView
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      ta.style.top = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (ok) showToast('Full lyrics copied!', 'success');
+      else showToast('Could not copy lyrics', 'error');
     } catch {
       showToast('Could not copy lyrics', 'error');
     }

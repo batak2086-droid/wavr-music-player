@@ -35,7 +35,9 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
   const [quality, setQuality] = useState(() => loadStore('audio_quality', '320kbps'));
   const [lyricsScale, setLyricsScale] = useState(() => loadStore('lyrics_scale', 1));
   const [cleanRead, setCleanRead] = useState(() => loadStore('lyrics_clean_read', false));
+  const [sleepSelectedMins, setSleepSelectedMins] = useState(0);
   const longPressTimerRef = useRef(null);
+  const longPressFiredRef = useRef(false);
 
   const changeLyricsScale = (delta) => {
     setLyricsScale((prev) => {
@@ -59,8 +61,27 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
     if (!text) return;
     triggerHaptic();
     try {
-      await navigator.clipboard.writeText(text);
-      showToast(toastMsg, 'success');
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        showToast(toastMsg, 'success');
+        return;
+      }
+    } catch {
+      // Fallback below for Android WebView
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      ta.style.top = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (ok) showToast(toastMsg, 'success');
+      else showToast('Could not copy lyrics', 'error');
     } catch {
       showToast('Could not copy lyrics', 'error');
     }
@@ -78,10 +99,12 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
   };
 
   const startLineHold = (text) => {
+    longPressFiredRef.current = false;
     clearTimeout(longPressTimerRef.current);
     longPressTimerRef.current = window.setTimeout(() => {
+      longPressFiredRef.current = true;
       copyText(text, 'Copied lyric line!');
-    }, 520);
+    }, 480);
   };
 
   const cancelLineHold = () => {
@@ -526,7 +549,7 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
 
         {/* MODE 2: IMMERSIVE SYNCED LYRICS (Screenshots 1 & 13) */}
         {mode === 'lyrics' && (
-          <div key="mode-lyrics" className={`am-lyrics-scroll am-mode-panel ${cleanRead ? 'clean-read' : ''}`} style={{ '--lyric-scale': lyricsScale }}>
+          <div key="mode-lyrics" className="am-mode-panel" style={{ '--lyric-scale': lyricsScale }}>
             {!lyricsData.loading && (lyricsData.synced.length > 0 || lyricsData.plain) && (
               <div className="lyrics-tools-bar">
                 <button type="button" className="lyrics-tool-btn" onClick={() => changeLyricsScale(-0.15)} aria-label="Smaller text">
@@ -550,6 +573,7 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
                 </button>
               </div>
             )}
+            <div className={`am-lyrics-scroll ${cleanRead ? 'clean-read' : ''}`}>
             {lyricsData.loading ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'rgba(255,255,255,0.72)', paddingTop: 28, fontSize: 18, fontWeight: 700 }}>
                 <Loader2 size={20} className="spin" /> Finding synced lyrics…
@@ -561,7 +585,13 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
                     key={`${i}_${line.time}`}
                     ref={i === activeIdx ? activeLineRef : null}
                     className={`am-lyric-line ${i === activeIdx ? 'active' : i < activeIdx ? 'past' : ''}`}
-                    onClick={() => seek(Math.max(0, line.time - lyricsOffset))}
+                    onClick={() => {
+                      if (longPressFiredRef.current) {
+                        longPressFiredRef.current = false;
+                        return;
+                      }
+                      seek(Math.max(0, line.time - lyricsOffset));
+                    }}
                     onTouchStart={() => startLineHold(line.text)}
                     onTouchEnd={cancelLineHold}
                     onTouchMove={cancelLineHold}
@@ -583,6 +613,7 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
                 Lyrics aren&apos;t available for this song yet.
               </div>
             )}
+            </div>
           </div>
         )}
 
@@ -903,8 +934,8 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
                   <button
                     key={mins}
                     type="button"
-                    className={`sleep-chip ${mins === 0 ? (sleepRemaining <= 0 ? 'active' : '') : ''}`}
-                    onClick={() => { triggerHaptic(); setSleepTimer(mins); }}
+                    className={`sleep-chip ${mins === 0 ? (sleepRemaining <= 0 ? 'active' : '') : (sleepRemaining > 0 && sleepSelectedMins === mins ? 'active' : '')}`}
+                    onClick={() => { triggerHaptic(); setSleepSelectedMins(mins); setSleepTimer(mins); }}
                   >
                     {mins === 0 ? 'Off' : `${mins}m`}
                   </button>
