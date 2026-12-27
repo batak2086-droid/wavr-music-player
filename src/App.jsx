@@ -132,11 +132,11 @@ function SpotifyApp() {
       setFullscreenClosing(false);
       setFullscreenMode('player');
       closeFsTimerRef.current = null;
-    }, 340);
+    }, 430);
     miniCatchTimerRef.current = setTimeout(() => {
       setMiniCatch(false);
       miniCatchTimerRef.current = null;
-    }, 520);
+    }, 640);
   }, []);
 
   const handleFullscreenModeChange = useCallback((nextMode) => {

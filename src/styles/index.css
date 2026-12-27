@@ -4969,70 +4969,92 @@ input, textarea, select {
   color: #efe2c4;
 }
 
-/* ==================== MINIMIZE-TO-TOOLBAR MORPH (Back Button / Swipe Down / Open) ==================== */
+/* ==================== SILKY iOS-STYLE CLIP-PATH MINIMIZE & EXPAND MORPH ==================== */
 @keyframes amExpandFromPill {
   0% {
-    opacity: 0.35;
-    transform: translate3d(0, 38%, 0) scale(0.91, 0.22);
-    border-radius: 56px;
+    opacity: 0.45;
+    clip-path: inset(var(--clip-top, calc(100% - 144px)) var(--clip-right, 16px) var(--clip-bottom, 84px) var(--clip-left, 16px) round 36px);
+    transform: translate3d(0, 12px, 0) scale(0.985);
   }
-  55% {
+  58% {
     opacity: 1;
-    border-radius: 26px;
+    clip-path: inset(0px 0px 0px 0px round 16px);
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1, 1);
-    border-radius: 0;
+    clip-path: inset(0px 0px 0px 0px round 0px);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes amExpandInner {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 32px, 0) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 @keyframes amMinimizeToPill {
   0% {
     opacity: 1;
-    transform: translate3d(0, var(--min-start-y, 0px), 0) scale(var(--min-start-scale, 1), var(--min-start-scale, 1));
-    border-radius: 0px;
+    clip-path: inset(0px 0px 0px 0px round var(--min-start-radius, 0px));
+    transform: translate3d(0, var(--min-start-y, 0px), 0) scale(var(--min-start-scale, 1));
   }
-  42% {
+  52% {
     opacity: 0.96;
-    border-radius: 42px;
+    clip-path: inset(calc(var(--clip-top, 78%) * 0.58) 12px calc(var(--clip-bottom, 84px) * 0.65) 12px round 36px);
+    transform: translate3d(0, calc(var(--min-start-y, 0px) * 0.35), 0) scale(0.975);
   }
   100% {
     opacity: 0;
-    transform: translate3d(0, var(--min-shift-y, 340px), 0) scale(var(--min-scale-x, 0.91), var(--min-scale-y, 0.08));
-    border-radius: 999px;
+    clip-path: inset(var(--clip-top, calc(100% - 144px)) var(--clip-right, 16px) var(--clip-bottom, 84px) var(--clip-left, 16px) round 36px);
+    transform: translate3d(0, 0, 0) scale(0.965);
   }
 }
 
 .am-player {
   transform-origin: center center;
-  animation: amExpandFromPill 0.36s cubic-bezier(0.22, 1, 0.36, 1) both !important;
-  will-change: transform, opacity, border-radius;
+  animation: amExpandFromPill 0.44s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  will-change: transform, opacity, clip-path;
+}
+
+.am-player .am-inner {
+  animation: amExpandInner 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+  will-change: transform, opacity;
 }
 
 .am-player.closing {
-  animation: amMinimizeToPill 0.34s cubic-bezier(0.32, 0.72, 0, 1) forwards !important;
+  animation: amMinimizeToPill 0.42s cubic-bezier(0.28, 0.72, 0.22, 1) forwards !important;
   pointer-events: none;
 }
 
 .am-player.closing .am-inner {
+  animation: none !important;
   opacity: 0;
-  transform: scale(0.94);
-  transition: opacity 0.16s ease, transform 0.18s ease;
+  transform: translate3d(0, 42px, 0) scale(0.88);
+  transition: opacity 0.2s cubic-bezier(0.4, 0, 1, 1), transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .am-player.dragging {
   animation: none !important;
 }
 
+.am-player.dragging .am-inner {
+  animation: none !important;
+}
+
 @keyframes miniCatchBounce {
-  0% { transform: scale(0.94) translate3d(0, 8px, 0); }
-  55% { transform: scale(1.035) translate3d(0, -2px, 0); }
+  0% { transform: scale(0.95) translate3d(0, 6px, 0); }
+  52% { transform: scale(1.028) translate3d(0, -2px, 0); }
   100% { transform: scale(1) translate3d(0, 0, 0); }
 }
 
 .mobile-mini-player.mini-catch {
-  animation: miniCatchBounce 0.38s cubic-bezier(0.22, 1.2, 0.36, 1) 0.12s both !important;
+  animation: miniCatchBounce 0.44s cubic-bezier(0.22, 1.18, 0.36, 1) 0.18s both !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -428,26 +428,27 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
 
   const effectiveClosing = closing || isClosing;
   let minimizeVars = undefined;
-  if (effectiveClosing) {
+  {
     const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
     const vw = typeof window !== 'undefined' ? window.innerWidth : 390;
     const miniEl = typeof document !== 'undefined' ? document.querySelector('.mobile-mini-player') : null;
     const rect = miniEl?.getBoundingClientRect?.();
-    const targetTop = rect && rect.height > 0 ? rect.top : vh - 144;
-    const targetH = rect && rect.height > 0 ? rect.height : 60;
-    const targetW = rect && rect.width > 0 ? rect.width : Math.max(200, vw - 32);
-    const targetCenterY = targetTop + targetH / 2;
-    const shiftY = Math.round(targetCenterY - vh / 2);
+    const targetTop = Math.round(rect && rect.height > 0 ? rect.top : vh - 144);
+    const targetH = Math.round(rect && rect.height > 0 ? rect.height : 60);
+    const targetLeft = Math.round(rect && rect.width > 0 ? rect.left : 16);
+    const targetRight = Math.round(rect && rect.width > 0 ? Math.max(0, vw - rect.right) : 16);
+    const targetBottom = Math.round(Math.max(0, vh - (targetTop + targetH)));
     const startY = Math.round(dragYRef.current || 0);
-    const startScale = Number((1 - Math.min(1, startY / 360) * 0.085).toFixed(3));
-    const endScaleX = Number(Math.max(0.55, targetW / Math.max(1, vw)).toFixed(3));
-    const endScaleY = Number(Math.max(0.06, targetH / Math.max(1, vh)).toFixed(3));
+    const startScale = Number((1 - Math.min(1, startY / 420) * 0.06).toFixed(3));
+    const startRadius = Math.round(Math.min(1, startY / 360) * 34);
     minimizeVars = {
+      '--clip-top': `${Math.max(0, targetTop)}px`,
+      '--clip-right': `${targetRight}px`,
+      '--clip-bottom': `${targetBottom}px`,
+      '--clip-left': `${targetLeft}px`,
       '--min-start-y': `${startY}px`,
       '--min-start-scale': `${startScale}`,
-      '--min-shift-y': `${shiftY}px`,
-      '--min-scale-x': `${endScaleX}`,
-      '--min-scale-y': `${endScaleY}`,
+      '--min-start-radius': `${startRadius}px`,
     };
   }
 
