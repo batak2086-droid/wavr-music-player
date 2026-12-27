@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef, useMemo } from 'react';
 import {
   Play, Pause, SkipBack, SkipForward, MoreHorizontal, ChevronRight,
   MessageSquareQuote, Infinity as InfinityIcon, ListMusic, Volume1, Volume2, VolumeX,
-  Share, Loader2, Trash2, Equal, Sparkles, Heart, Radio,
+  Share, Loader2, Trash2, Equal, Sparkles, Heart, Radio, Copy, Moon, AlignLeft,
 } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
@@ -19,7 +19,7 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
     volume, setVolume, lyricsOffset, contextName,
     queue, autoPlayEnabled, toggleAutoPlay, autoPlayQueue, autoPlayLoading,
     playTrack, playAutoPlayTrack, removeAutoPlayItem, removeFromQueue, clearQueue,
-    togglePlay, nextTrack, prevTrack, seek,
+    togglePlay, nextTrack, prevTrack, seek, sleepRemaining, isFadingOut, setSleepTimer,
   } = usePlayer();
   const { showToast, isLiked, toggleLike } = useLibrary();
   const { isInJam, memberCount, openJamModal } = useJam();
@@ -33,6 +33,60 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
   const [closing, setClosing] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [quality, setQuality] = useState(() => loadStore('audio_quality', '320kbps'));
+  const [lyricsScale, setLyricsScale] = useState(() => loadStore('lyrics_scale', 1));
+  const [cleanRead, setCleanRead] = useState(() => loadStore('lyrics_clean_read', false));
+  const longPressTimerRef = useRef(null);
+
+  const changeLyricsScale = (delta) => {
+    setLyricsScale((prev) => {
+      const next = Math.max(0.8, Math.min(1.4, Number((prev + delta).toFixed(2))));
+      saveStore('lyrics_scale', next);
+      return next;
+    });
+    triggerHaptic();
+  };
+
+  const toggleCleanRead = () => {
+    setCleanRead((prev) => {
+      const next = !prev;
+      saveStore('lyrics_clean_read', next);
+      return next;
+    });
+    triggerHaptic();
+  };
+
+  const copyText = async (text, toastMsg = 'Lyrics copied!') => {
+    if (!text) return;
+    triggerHaptic();
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(toastMsg, 'success');
+    } catch {
+      showToast('Could not copy lyrics', 'error');
+    }
+  };
+
+  const handleCopyFullLyrics = () => {
+    const body = lyricsData.synced.length > 0
+      ? lyricsData.synced.map((l) => l.text).join('\n')
+      : lyricsData.plain;
+    if (!body) {
+      showToast('No lyrics to copy yet', 'info');
+      return;
+    }
+    copyText(`${currentTrack.title} — ${currentTrack.artist}\n\n${body}`, 'Full lyrics copied!');
+  };
+
+  const startLineHold = (text) => {
+    clearTimeout(longPressTimerRef.current);
+    longPressTimerRef.current = window.setTimeout(() => {
+      copyText(text, 'Copied lyric line!');
+    }, 520);
+  };
+
+  const cancelLineHold = () => {
+    clearTimeout(longPressTimerRef.current);
+  };
   const sheetRef = useRef(null);
   const rafRef = useRef(0);
   const dragYRef = useRef(0);
@@ -472,7 +526,30 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
 
         {/* MODE 2: IMMERSIVE SYNCED LYRICS (Screenshots 1 & 13) */}
         {mode === 'lyrics' && (
-          <div key="mode-lyrics" className="am-lyrics-scroll am-mode-panel">
+          <div key="mode-lyrics" className={`am-lyrics-scroll am-mode-panel ${cleanRead ? 'clean-read' : ''}`} style={{ '--lyric-scale': lyricsScale }}>
+            {!lyricsData.loading && (lyricsData.synced.length > 0 || lyricsData.plain) && (
+              <div className="lyrics-tools-bar">
+                <button type="button" className="lyrics-tool-btn" onClick={() => changeLyricsScale(-0.15)} aria-label="Smaller text">
+                  A-
+                </button>
+                <button type="button" className="lyrics-tool-btn" onClick={() => changeLyricsScale(0.15)} aria-label="Larger text">
+                  A+
+                </button>
+                <button
+                  type="button"
+                  className={`lyrics-tool-btn ${cleanRead ? 'active' : ''}`}
+                  onClick={toggleCleanRead}
+                  aria-label="Toggle clean reading mode"
+                >
+                  <AlignLeft size={13} />
+                  <span>{cleanRead ? 'Clean' : 'Karaoke'}</span>
+                </button>
+                <button type="button" className="lyrics-tool-btn" onClick={handleCopyFullLyrics} aria-label="Copy all lyrics">
+                  <Copy size={13} />
+                  <span>Copy</span>
+                </button>
+              </div>
+            )}
             {lyricsData.loading ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'rgba(255,255,255,0.72)', paddingTop: 28, fontSize: 18, fontWeight: 700 }}>
                 <Loader2 size={20} className="spin" /> Finding synced lyrics…
@@ -485,16 +562,20 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
                     ref={i === activeIdx ? activeLineRef : null}
                     className={`am-lyric-line ${i === activeIdx ? 'active' : i < activeIdx ? 'past' : ''}`}
                     onClick={() => seek(Math.max(0, line.time - lyricsOffset))}
+                    onTouchStart={() => startLineHold(line.text)}
+                    onTouchEnd={cancelLineHold}
+                    onTouchMove={cancelLineHold}
+                    onTouchCancel={cancelLineHold}
                   >
                     {line.text}
                   </button>
                 ))}
                 <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', paddingTop: 12, fontWeight: 600 }}>
-                  Lyrics synced by LRCLIB • Offset {lyricsOffset >= 0 ? '+' : ''}{lyricsOffset.toFixed(1)}s
+                  Hold any line to copy • Synced by LRCLIB ({lyricsOffset >= 0 ? '+' : ''}{lyricsOffset.toFixed(1)}s)
                 </div>
               </>
             ) : lyricsData.plain ? (
-              <div style={{ whiteSpace: 'pre-line', fontSize: 22, fontWeight: 700, lineHeight: 1.6, color: 'rgba(255,255,255,0.88)' }}>
+              <div className="am-plain-lyrics">
                 {lyricsData.plain}
               </div>
             ) : (
@@ -805,6 +886,30 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
                 <Sparkles size={15} />
                 <span>{quality}</span>
               </button>
+            </div>
+
+            <div className="sleep-fade-section">
+              <div className="sleep-fade-head">
+                <Moon size={14} color="var(--accent)" />
+                <span>Sleep Fade-Out</span>
+                {sleepRemaining > 0 && (
+                  <span className="sleep-fade-badge">
+                    {isFadingOut ? 'Fading… ' : ''}{formatTime(sleepRemaining)}
+                  </span>
+                )}
+              </div>
+              <div className="sleep-fade-chips">
+                {[0, 15, 30, 45, 60].map((mins) => (
+                  <button
+                    key={mins}
+                    type="button"
+                    className={`sleep-chip ${mins === 0 ? (sleepRemaining <= 0 ? 'active' : '') : ''}`}
+                    onClick={() => { triggerHaptic(); setSleepTimer(mins); }}
+                  >
+                    {mins === 0 ? 'Off' : `${mins}m`}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>

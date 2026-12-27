@@ -49,6 +49,9 @@ export function PlayerProvider({ children }) {
   const [mediaSessionEnabled, setMediaSessionEnabledState] = useState(() => loadStore('lock_screen_player', true));
   const [sleepEndTime, setSleepEndTime] = useState(null);
   const [sleepRemaining, setSleepRemaining] = useState(0);
+  const [isFadingOut, setIsFadingOut] = useState(false);
+  const targetVolumeRef = useRef(0.8);
+  targetVolumeRef.current = isMuted ? 0 : volume;
   const [autoPlayEnabled, setAutoPlayEnabledState] = useState(() => loadStore('autoplay_enabled', true));
   const [autoPlayQueue, setAutoPlayQueue] = useState([]);
   const [autoPlayLoading, setAutoPlayLoading] = useState(false);
@@ -502,30 +505,57 @@ export function PlayerProvider({ children }) {
     if (!minutes || minutes <= 0) {
       setSleepEndTime(null);
       setSleepRemaining(0);
+      setIsFadingOut(false);
+      if (audioRef.current) {
+        audioRef.current.volume = targetVolumeRef.current;
+      }
       showToast('Sleep timer turned off');
       return;
     }
     const end = Date.now() + minutes * 60000;
     setSleepEndTime(end);
     setSleepRemaining(minutes * 60);
-    showToast(`Sleep timer set for ${minutes} min`, 'success');
+    setIsFadingOut(false);
+    if (audioRef.current) {
+      audioRef.current.volume = targetVolumeRef.current;
+    }
+    showToast(`Sleep timer set for ${minutes} min (with 15s fade-out)`, 'success');
   }, [showToast]);
 
+  // Smooth 15-second gradual volume fade-out when Sleep Timer ends!
   useEffect(() => {
     if (!sleepEndTime) return;
+    const FADE_SEC = 15;
     const id = setInterval(() => {
-      const rem = Math.max(0, Math.round((sleepEndTime - Date.now()) / 1000));
-      setSleepRemaining(rem);
-      if (rem <= 0) {
+      const remMs = Math.max(0, sleepEndTime - Date.now());
+      const remSec = remMs / 1000;
+      setSleepRemaining(Math.ceil(remSec));
+
+      const audio = audioRef.current;
+      if (remSec <= FADE_SEC && remSec > 0) {
+        setIsFadingOut(true);
+        if (audio && !audio.paused) {
+          const factor = Math.max(0, Math.min(1, remSec / FADE_SEC));
+          // Smooth quadratic curve sounds more natural to human ears than linear!
+          audio.volume = targetVolumeRef.current * factor * factor;
+        }
+      } else {
+        setIsFadingOut(false);
+      }
+
+      if (remMs <= 0) {
         clearInterval(id);
         setSleepEndTime(null);
-        if (audioRef.current) {
-          audioRef.current.pause();
+        setIsFadingOut(false);
+        if (audio) {
+          audio.pause();
+          // Restore normal volume so next playback isn't stuck muted!
+          audio.volume = targetVolumeRef.current;
           setIsPlaying(false);
         }
-        showToast('Sleep timer ended — playback paused');
+        showToast('Sleep timer faded out — sweet dreams');
       }
-    }, 1000);
+    }, 250);
     return () => clearInterval(id);
   }, [sleepEndTime, showToast]);
 
@@ -776,6 +806,7 @@ export function PlayerProvider({ children }) {
       mediaSessionEnabled,
       setMediaSessionEnabled,
       sleepRemaining,
+      isFadingOut,
       setSleepTimer,
       startRadio,
       autoPlayEnabled,
@@ -794,7 +825,7 @@ export function PlayerProvider({ children }) {
       playTrack, togglePlay, nextTrack, prevTrack, seek, setVolume, toggleMute,
       setPlaybackRate, toggleShuffle, cycleRepeat, addToQueue, playNext, removeFromQueue,
       moveQueueItem, clearQueue, lyricsOffset, setLyricsOffset, mediaSessionEnabled,
-      setMediaSessionEnabled, sleepRemaining, setSleepTimer, startRadio,
+      setMediaSessionEnabled, sleepRemaining, isFadingOut, setSleepTimer, startRadio,
       autoPlayEnabled, setAutoPlayEnabled, toggleAutoPlay, autoPlayQueue, autoPlayLoading,
       playAutoPlayTrack, removeAutoPlayItem, adaptiveRgb, syncPlaybackFromRemote,
     ]

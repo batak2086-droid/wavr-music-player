@@ -1,13 +1,45 @@
 import React, { useEffect, useState, useRef, useMemo } from 'react';
-import { Loader2, Mic2 } from 'lucide-react';
+import { Loader2, Mic2, Copy, AlignLeft } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
+import { useLibrary } from '../context/LibraryContext';
 import { fetchSyncedLyrics } from '../api/musicApi';
 import { extractDominantColor } from '../utils/color';
+import { loadStore, saveStore } from '../utils/storage';
 
 export function LyricsPage({ onTintChange }) {
   const { currentTrack, currentTime, lyricsOffset, seek } = usePlayer();
+  const { showToast } = useLibrary();
   const [data, setData] = useState({ loading: false, synced: [], plain: '', found: false });
+  const [scale, setScale] = useState(() => loadStore('lyrics_scale', 1));
+  const [cleanRead, setCleanRead] = useState(() => loadStore('lyrics_clean_read', false));
   const activeRef = useRef(null);
+
+  const changeScale = (delta) => {
+    setScale((prev) => {
+      const next = Math.max(0.8, Math.min(1.4, Number((prev + delta).toFixed(2))));
+      saveStore('lyrics_scale', next);
+      return next;
+    });
+  };
+
+  const toggleClean = () => {
+    setCleanRead((prev) => {
+      const next = !prev;
+      saveStore('lyrics_clean_read', next);
+      return next;
+    });
+  };
+
+  const copyAll = async () => {
+    const body = data.synced.length > 0 ? data.synced.map((l) => l.text).join('\n') : data.plain;
+    if (!body) return;
+    try {
+      await navigator.clipboard.writeText(`${currentTrack.title} — ${currentTrack.artist}\n\n${body}`);
+      showToast('Full lyrics copied!', 'success');
+    } catch {
+      showToast('Could not copy lyrics', 'error');
+    }
+  };
 
   useEffect(() => {
     if (!currentTrack) {
@@ -54,13 +86,30 @@ export function LyricsPage({ onTintChange }) {
 
   return (
     <div className="lyrics-view ambient-content">
-      <div className="lyrics-container">
-        <div style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'rgba(255,255,255,0.68)' }}>
-            Lyrics {data.synced.length > 0 ? '• Synced (click any line to seek)' : ''}
+      <div className={`lyrics-container ${cleanRead ? 'clean-read' : ''}`} style={{ '--lyric-scale': scale }}>
+        <div style={{ marginBottom: 12, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+          <div>
+            <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'rgba(255,255,255,0.68)' }}>
+              Lyrics {data.synced.length > 0 ? '• Synced (click any line to seek)' : ''}
+            </div>
+            <h1 style={{ fontSize: 28, fontWeight: 900, margin: '4px 0 0 0' }}>{currentTrack.title}</h1>
+            <div style={{ color: 'rgba(255,255,255,0.75)', fontWeight: 600 }}>{currentTrack.artist}</div>
           </div>
-          <h1 style={{ fontSize: 28, fontWeight: 900, margin: '4px 0 0 0' }}>{currentTrack.title}</h1>
-          <div style={{ color: 'rgba(255,255,255,0.75)', fontWeight: 600 }}>{currentTrack.artist}</div>
+
+          {!data.loading && (data.synced.length > 0 || data.plain) && (
+            <div className="lyrics-tools-bar" style={{ marginBottom: 0 }}>
+              <button type="button" className="lyrics-tool-btn" onClick={() => changeScale(-0.15)} aria-label="Smaller text">A-</button>
+              <button type="button" className="lyrics-tool-btn" onClick={() => changeScale(0.15)} aria-label="Larger text">A+</button>
+              <button type="button" className={`lyrics-tool-btn ${cleanRead ? 'active' : ''}`} onClick={toggleClean}>
+                <AlignLeft size={13} />
+                <span>{cleanRead ? 'Clean' : 'Karaoke'}</span>
+              </button>
+              <button type="button" className="lyrics-tool-btn" onClick={copyAll}>
+                <Copy size={13} />
+                <span>Copy</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {data.loading ? (
@@ -79,7 +128,7 @@ export function LyricsPage({ onTintChange }) {
             </button>
           ))
         ) : data.plain ? (
-          <div style={{ whiteSpace: 'pre-line', fontSize: 24, fontWeight: 700, lineHeight: 1.65, color: 'rgba(255,255,255,0.9)' }}>
+          <div className="am-plain-lyrics" style={{ whiteSpace: 'pre-line', fontWeight: 700, lineHeight: 1.65, color: 'rgba(255,255,255,0.9)' }}>
             {data.plain}
           </div>
         ) : (
