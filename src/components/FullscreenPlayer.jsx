@@ -288,7 +288,13 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     setDeviceOpen(false);
     setDragging(false);
-    dragYRef.current = 0;
+    // Clear inline drag styles so CSS amMinimizeToPill animates seamlessly from --min-start-y!
+    const el = sheetRef.current;
+    if (el) {
+      el.style.transition = '';
+      el.style.transform = '';
+      el.style.borderRadius = '';
+    }
     onClose?.();
   };
 
@@ -421,20 +427,35 @@ export function FullscreenPlayer({ isOpen, isClosing = false, mode = 'player', o
   };
 
   const effectiveClosing = closing || isClosing;
-  const sheetStyle = effectiveClosing
-    ? {
-        transform: 'translate3d(0, 100%, 0) scale(0.91)',
-        borderRadius: '38px',
-        opacity: 0.72,
-        transition: 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), border-radius 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease',
-      }
-    : undefined;
+  let minimizeVars = undefined;
+  if (effectiveClosing) {
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 390;
+    const miniEl = typeof document !== 'undefined' ? document.querySelector('.mobile-mini-player') : null;
+    const rect = miniEl?.getBoundingClientRect?.();
+    const targetTop = rect && rect.height > 0 ? rect.top : vh - 144;
+    const targetH = rect && rect.height > 0 ? rect.height : 60;
+    const targetW = rect && rect.width > 0 ? rect.width : Math.max(200, vw - 32);
+    const targetCenterY = targetTop + targetH / 2;
+    const shiftY = Math.round(targetCenterY - vh / 2);
+    const startY = Math.round(dragYRef.current || 0);
+    const startScale = Number((1 - Math.min(1, startY / 360) * 0.085).toFixed(3));
+    const endScaleX = Number(Math.max(0.55, targetW / Math.max(1, vw)).toFixed(3));
+    const endScaleY = Number(Math.max(0.06, targetH / Math.max(1, vh)).toFixed(3));
+    minimizeVars = {
+      '--min-start-y': `${startY}px`,
+      '--min-start-scale': `${startScale}`,
+      '--min-shift-y': `${shiftY}px`,
+      '--min-scale-x': `${endScaleX}`,
+      '--min-scale-y': `${endScaleY}`,
+    };
+  }
 
   return (
     <div
       ref={sheetRef}
       className={`am-player ${effectiveClosing ? 'closing' : ''} ${dragging ? 'dragging' : ''}`}
-      style={sheetStyle}
+      style={minimizeVars}
       role="dialog"
       aria-modal="true"
       aria-label="Now playing"

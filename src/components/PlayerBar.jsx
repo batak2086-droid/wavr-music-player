@@ -15,6 +15,7 @@ const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 export function PlayerBar({
   route,
   dockCompact = false,
+  miniCatch = false,
   onExpandDock,
   rightPanelMode,
   onToggleRightPanel,
@@ -343,7 +344,7 @@ export function PlayerBar({
       {/* Mobile Floating Glass Pill Mini-Player (morphs smoothly into center of dock on scroll!) */}
       {currentTrack && (
         <div
-          className={`mobile-mini-player ${dockCompact ? 'compact' : ''}`}
+          className={`mobile-mini-player ${dockCompact ? 'compact' : ''} ${miniCatch ? 'mini-catch' : ''}`}
           onClick={() => {
             if (dockCompact) onExpandDock?.();
             onOpenFullscreen?.();

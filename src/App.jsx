@@ -71,8 +71,10 @@ function SpotifyApp() {
   const [playlistModal, setPlaylistModal] = useState({ open: false, playlist: null, pendingTrack: null });
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const [fullscreenClosing, setFullscreenClosing] = useState(false);
+  const [miniCatch, setMiniCatch] = useState(false);
   const [fullscreenMode, setFullscreenMode] = useState('player'); // player | lyrics | queue
   const closeFsTimerRef = useRef(null);
+  const miniCatchTimerRef = useRef(null);
   const [songInfoTrack, setSongInfoTrack] = useState(null);
 
   const mainScrollRef = useRef(null);
@@ -122,13 +124,19 @@ function SpotifyApp() {
 
   const closeFullscreen = useCallback(() => {
     if (closeFsTimerRef.current) clearTimeout(closeFsTimerRef.current);
+    if (miniCatchTimerRef.current) clearTimeout(miniCatchTimerRef.current);
     setFullscreenClosing(true);
+    setMiniCatch(true);
     closeFsTimerRef.current = setTimeout(() => {
       setFullscreenOpen(false);
       setFullscreenClosing(false);
       setFullscreenMode('player');
       closeFsTimerRef.current = null;
-    }, 300);
+    }, 340);
+    miniCatchTimerRef.current = setTimeout(() => {
+      setMiniCatch(false);
+      miniCatchTimerRef.current = null;
+    }, 520);
   }, []);
 
   const handleFullscreenModeChange = useCallback((nextMode) => {
@@ -526,6 +534,7 @@ function SpotifyApp() {
       <PlayerBar
         route={route}
         dockCompact={dockCompact && Boolean(currentTrack)}
+        miniCatch={miniCatch}
         onExpandDock={() => setDockCompact(false)}
         rightPanelMode={rightPanelMode}
         onToggleRightPanel={handleToggleRightPanel}

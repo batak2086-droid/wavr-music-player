@@ -4969,6 +4969,72 @@ input, textarea, select {
   color: #efe2c4;
 }
 
+/* ==================== MINIMIZE-TO-TOOLBAR MORPH (Back Button / Swipe Down / Open) ==================== */
+@keyframes amExpandFromPill {
+  0% {
+    opacity: 0.35;
+    transform: translate3d(0, 38%, 0) scale(0.91, 0.22);
+    border-radius: 56px;
+  }
+  55% {
+    opacity: 1;
+    border-radius: 26px;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1, 1);
+    border-radius: 0;
+  }
+}
+
+@keyframes amMinimizeToPill {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, var(--min-start-y, 0px), 0) scale(var(--min-start-scale, 1), var(--min-start-scale, 1));
+    border-radius: 0px;
+  }
+  42% {
+    opacity: 0.96;
+    border-radius: 42px;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, var(--min-shift-y, 340px), 0) scale(var(--min-scale-x, 0.91), var(--min-scale-y, 0.08));
+    border-radius: 999px;
+  }
+}
+
+.am-player {
+  transform-origin: center center;
+  animation: amExpandFromPill 0.36s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  will-change: transform, opacity, border-radius;
+}
+
+.am-player.closing {
+  animation: amMinimizeToPill 0.34s cubic-bezier(0.32, 0.72, 0, 1) forwards !important;
+  pointer-events: none;
+}
+
+.am-player.closing .am-inner {
+  opacity: 0;
+  transform: scale(0.94);
+  transition: opacity 0.16s ease, transform 0.18s ease;
+}
+
+.am-player.dragging {
+  animation: none !important;
+}
+
+@keyframes miniCatchBounce {
+  0% { transform: scale(0.94) translate3d(0, 8px, 0); }
+  55% { transform: scale(1.035) translate3d(0, -2px, 0); }
+  100% { transform: scale(1) translate3d(0, 0, 0); }
+}
+
+.mobile-mini-player.mini-catch {
+  animation: miniCatchBounce 0.38s cubic-bezier(0.22, 1.2, 0.36, 1) 0.12s both !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
