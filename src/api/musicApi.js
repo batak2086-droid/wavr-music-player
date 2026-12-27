@@ -2,8 +2,8 @@ import { parseLrc, decodeHtml } from '../utils/format';
 
 // Full-length public APIs (ZERO 30s previews, NO API key needed, CORS enabled)
 const SAAVN_MIRRORS = [
-  'https://saavn.sumit.co/api',
   'https://jiosavan-api-with-playlist.vercel.app/api',
+  'https://saavn.sumit.co/api',
 ];
 const AUDIUS_BASE = 'https://api.audius.co/v1';
 const AUDIUS_APP = 'soundify_spotify_clone';
