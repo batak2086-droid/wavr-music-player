@@ -133,7 +133,7 @@ export function NewYearUpdateModal({ onOpenChange }) {
           </li>
           <li>
             <CheckCircle2 size={15} />
-            <span>Faster JioSaavn mirror &amp; 0-lag animations</span>
+            <span>Faster music loading &amp; 0-lag animations</span>
           </li>
           <li>
             <CheckCircle2 size={15} />
