@@ -3,8 +3,7 @@ import { Sparkles, Download, X, CheckCircle2, ArrowRight } from 'lucide-react';
 import { isWavrApp, getAppVersion, triggerHaptic } from '../utils/platform';
 
 const LATEST_VERSION = '2.8.0';
-const DOWNLOAD_URL =
-  'https://github.com/batak2086-droid/wavr-music-player/releases/download/v2.8.0/wavr-v2.8.apk';
+const DOWNLOAD_URL = 'https://wavr-download.vercel.app/wavr-v2.8.apk';
 
 function parseVer(v) {
   return String(v || '0.0.0')
