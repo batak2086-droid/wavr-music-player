@@ -24,6 +24,7 @@ import { NativeAuthScreen } from './components/NativeAuthScreen';
 import { SplashIntro } from './components/SplashIntro';
 import { JamProvider, useJam } from './context/JamContext';
 import { JamModal } from './components/JamModal';
+import { NewYearUpdateModal } from './components/NewYearUpdateModal';
 import { useElasticBounce } from './utils/useElasticBounce';
 
 function JamReactionsOverlay() {
@@ -76,6 +77,7 @@ function SpotifyApp() {
   const closeFsTimerRef = useRef(null);
   const miniCatchTimerRef = useRef(null);
   const [songInfoTrack, setSongInfoTrack] = useState(null);
+  const [updateModalOpen, setUpdateModalOpen] = useState(false);
 
   const mainScrollRef = useRef(null);
   const searchInputRef = useRef(null);
@@ -89,6 +91,7 @@ function SpotifyApp() {
     menuState,
     songInfoTrack,
     playlistModalOpen: playlistModal.open,
+    updateModalOpen,
     authModalOpen,
     jamModalOpen,
     fullscreenOpen,
@@ -156,6 +159,10 @@ function SpotifyApp() {
   // Central smart step-by-step Back handler (used by browser Back, Android Back & native bridge!)
   const handleSmartBack = useCallback(() => {
     const st = backStateRef.current;
+    if (st.updateModalOpen) {
+      window.closeWavrUpdatePopup?.();
+      return true;
+    }
     if (st.menuState) {
       setMenuState(null);
       return true;
@@ -583,6 +590,8 @@ function SpotifyApp() {
       <AuthModal />
 
       <JamModal />
+
+      <NewYearUpdateModal onOpenChange={setUpdateModalOpen} />
 
       <JamReactionsOverlay />
 
